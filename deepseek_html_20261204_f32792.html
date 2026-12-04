@@ -1,0 +1,1361 @@
+<!DOCTYPE html>
+<html lang="es" class="scroll-smooth">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Hacienda Rincón Grande | Naturaleza, Gastronomía y Encanto Campestre en Turmero</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,500;0,600;0,700;1,400&family=Plus+Jakarta+Sans:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <script>
+        tailwind.config = { theme: { extend: {
+            colors: { forest:{950:'#0F1F18',900:'#162C22',800:'#1E3A2F',700:'#2A4E40',600:'#3B6856'}, cream:{50:'#FDFBF7',100:'#F9F6F0',200:'#F0EAE0',300:'#E3D9C8'}, terracotta:{400:'#D48A71',500:'#C4745A',600:'#A85C43'}, gold:{300:'#E2C478',400:'#D4AF37',500:'#B89428'} },
+            fontFamily: { serif:['"Playfair Display"','Georgia','serif'], sans:['"Plus Jakarta Sans"','system-ui','sans-serif'] },
+            boxShadow: { soft:'0 20px 40px -15px rgba(22,44,34,0.08)', editorial:'0 25px 50px -12px rgba(22,44,34,0.14)' }
+        }}}
+    </script>
+    <style>
+        body { background-color:#F9F6F0; color:#162C22; overflow-x:hidden; }
+        .hero-overlay { background:linear-gradient(180deg,rgba(15,31,24,0.56)0%,rgba(22,44,34,0.42)50%,rgba(15,31,24,0.82)100%); }
+        .editorial-border { border-color:rgba(22,44,34,0.12); }
+        .img-zoom-container { overflow:hidden; }
+        .img-zoom-container img { transition:transform 0.8s cubic-bezier(0.16,1,0.3,1); }
+        .img-zoom-container:hover img { transform:scale(1.06); }
+        ::-webkit-scrollbar { width:8px; height:8px; }
+        ::-webkit-scrollbar-track { background:#F9F6F0; }
+        ::-webkit-scrollbar-thumb { background:#2A4E40; border-radius:9999px; }
+        .modal-backdrop { background-color:rgba(15,31,24,0.84); backdrop-filter:blur(8px); }
+        .dish-qty-btn { width:28px; height:28px; display:flex; align-items:center; justify-content:center; border-radius:50%; font-weight:700; transition:all .2s; }
+        .meal-tab.active { background:#162C22 !important; color:#F9F6F0 !important; }
+        .promo-badge { animation:pulse 2s infinite; }
+        @keyframes pulse {0%,100%{opacity:1}50%{opacity:.7}}
+        .admin-edit-active [data-editable] { outline:2px dashed #D4AF37; outline-offset:4px; cursor:pointer; position:relative; }
+        .admin-edit-active [data-editable]:hover { outline-color:#C4745A; background:rgba(212,175,55,0.08); }
+        .admin-edit-active .admin-add-btn { display:inline-flex !important; }
+        .admin-edit-active .admin-del-btn { display:inline-flex !important; }
+        .admin-edit-active .admin-edit-img-btn { display:inline-flex !important; }
+        .admin-add-btn, .admin-del-btn, .admin-edit-img-btn { display:none; }
+        .inline-edit-input { border:2px solid #D4AF37 !important; background:#FDFBF7 !important; padding:4px 8px !important; border-radius:8px !important; width:100% !important; font-family:inherit !important; font-size:inherit !important; }
+        .staff-task-image { max-height:120px; object-fit:cover; border-radius:10px; margin-top:4px; }
+        .notif-dot { position:absolute; top:-3px; right:-3px; width:10px; height:10px; background:#ef4444; border-radius:50%; border:2px solid #F9F6F0; }
+        .cloud-status { position:fixed; bottom:16px; left:16px; z-index:100; display:flex; align-items:center; gap:8px; padding:8px 14px; border-radius:20px; font-size:11px; font-weight:600; transition:all .3s; box-shadow:0 4px 12px rgba(0,0,0,0.15); cursor:pointer; }
+        .cloud-online { background:#dcfce7; color:#166534; }
+        .cloud-offline { background:#fee2e2; color:#991b1b; }
+        .cloud-syncing { background:#fef3c7; color:#92400e; }
+        .receipt-thumb { width:50px; height:50px; object-fit:cover; border-radius:8px; cursor:pointer; border:2px solid #D4AF37; }
+        .category-badge { display:inline-block; padding:2px 8px; border-radius:9999px; font-size:10px; font-weight:700; background:#E2C478; color:#0F1F18; }
+        .cloud-status:hover { transform:scale(1.05); }
+        .upload-progress { position:fixed; bottom:80px; left:16px; z-index:100; padding:10px 16px; border-radius:14px; background:#162C22; color:#F9F6F0; font-size:12px; font-weight:600; display:none; align-items:center; gap:8px; box-shadow:0 8px 24px rgba(0,0,0,0.3); }
+        .upload-progress.active { display:flex; }
+    </style>
+</head>
+<body class="font-sans antialiased selection:bg-forest-800 selection:text-cream-50">
+
+<!-- INDICADOR DE ESTADO DE LA NUBE -->
+<div id="cloud-status" class="cloud-status cloud-syncing" onclick="forceCloudSync()" title="Clic para forzar sincronización">
+    <i data-lucide="cloud" class="w-3.5 h-3.5"></i>
+    <span id="cloud-status-text">Conectando a la nube...</span>
+</div>
+
+<!-- INDICADOR DE SUBIDA -->
+<div id="upload-progress" class="upload-progress">
+    <i data-lucide="upload-cloud" class="w-4 h-4 text-gold-300"></i>
+    <span id="upload-progress-text">Subiendo archivo...</span>
+</div>
+
+<!-- BARRA DE MODO EDICIÓN INLINE -->
+<div id="inline-edit-bar" class="hidden fixed top-0 left-0 right-0 z-[70] bg-forest-950 text-cream-50 px-4 py-2 flex items-center justify-between shadow-2xl border-b-2 border-gold-400">
+    <div class="flex items-center gap-3"><i data-lucide="pencil-ruler" class="w-5 h-5 text-gold-400"></i><span class="text-sm font-semibold">Modo Edición Inline Activado</span><span class="text-xs text-cream-300 hidden sm:inline">— Haz clic en textos o imágenes</span></div>
+    <div class="flex items-center gap-2"><button type="button" onclick="saveAllInlineEdits()" class="px-4 py-1.5 rounded-full bg-gold-400 hover:bg-gold-300 text-forest-950 text-xs font-bold">Guardar Todo</button><button type="button" onclick="exitInlineEditMode()" class="px-4 py-1.5 rounded-full bg-cream-50/15 hover:bg-terracotta-500 text-cream-50 text-xs font-semibold">Salir</button></div>
+</div>
+
+<!-- NAVEGACIÓN -->
+<header id="navbar" class="fixed top-0 left-0 right-0 z-40 transition-all duration-500 py-5 px-4 sm:px-8 lg:px-12 text-cream-50">
+    <div class="max-w-7xl mx-auto flex items-center justify-between gap-4">
+        <a href="#inicio" class="group flex items-center gap-3 focus:outline-none shrink-0"><div class="w-10 h-10 rounded-full border border-gold-300/60 flex items-center justify-center bg-forest-900/40 backdrop-blur-sm group-hover:border-gold-400 transition-colors"><i data-lucide="trees" class="w-5 h-5 text-gold-300"></i></div><div><span class="font-serif text-lg sm:text-xl lg:text-2xl tracking-wide font-medium block leading-none">Hacienda Rincón Grande</span><span class="text-[10px] uppercase tracking-[0.25em] text-gold-300/90 block mt-1">Turmero · Aragua</span></div></a>
+        <nav class="hidden lg:flex items-center gap-6 xl:gap-7 text-sm font-medium tracking-wide">
+            <a href="#esencia" class="hover:text-gold-300 transition-colors">Nuestra Esencia</a><a href="#experiencias" class="hover:text-gold-300 transition-colors">Experiencias</a><a href="#gastronomia" class="hover:text-gold-300 transition-colors">Gastronomía</a><a href="#galeria" class="hover:text-gold-300 transition-colors">Galería</a><a href="#ubicacion" class="hover:text-gold-300 transition-colors">Ubicación</a>
+            <button type="button" onclick="openStaffModal()" class="hover:text-gold-300 transition-colors font-medium tracking-wide focus:outline-none">Personal</button>
+            <button type="button" onclick="openAdminModal()" class="hover:text-gold-300 transition-colors font-medium tracking-wide focus:outline-none inline-flex items-center gap-1.5 relative"><span>Administración</span><span id="nav-pending-dot" class="hidden w-2 h-2 rounded-full bg-gold-400"></span><span id="nav-task-dot" class="hidden notif-dot"></span></button>
+        </nav>
+        <div class="flex items-center gap-3"><a href="#contacto" class="hidden sm:inline-flex items-center gap-2 px-5 py-2.5 rounded-full bg-gold-400 hover:bg-gold-300 text-forest-950 font-semibold text-sm transition-all shadow-md hover:shadow-lg"><span>Reservar Visita</span><i data-lucide="arrow-up-right" class="w-4 h-4"></i></a><button id="mobile-menu-btn" aria-label="Abrir menú" class="lg:hidden p-2.5 rounded-full bg-forest-900/50 backdrop-blur-md border border-cream-50/20 text-cream-50 hover:bg-forest-800 transition-colors"><i data-lucide="menu" class="w-5 h-5"></i></button></div>
+    </div>
+    <div id="mobile-menu" class="hidden lg:hidden mt-4 mx-auto max-w-7xl rounded-2xl bg-forest-950/95 backdrop-blur-xl border border-cream-50/15 p-6 shadow-2xl">
+        <nav class="flex flex-col gap-3 text-base font-medium text-cream-100">
+            <a href="#esencia" class="mobile-link py-2 border-b border-cream-50/10 hover:text-gold-300">Nuestra Esencia</a><a href="#experiencias" class="mobile-link py-2 border-b border-cream-50/10 hover:text-gold-300">Experiencias y Espacios</a><a href="#gastronomia" class="mobile-link py-2 border-b border-cream-50/10 hover:text-gold-300">Nuestra Gastronomía</a><a href="#galeria" class="mobile-link py-2 border-b border-cream-50/10 hover:text-gold-300">Galería Fotográfica</a><a href="#ubicacion" class="mobile-link py-2 border-b border-cream-50/10 hover:text-gold-300">Ubicación y Acceso</a>
+            <button type="button" onclick="closeMobileMenu(); openStaffModal();" class="text-left py-2 border-b border-cream-50/10 hover:text-gold-300 font-medium">Personal</button>
+            <button type="button" onclick="closeMobileMenu(); openAdminModal();" class="text-left py-2 border-b border-cream-50/10 hover:text-gold-300 font-medium flex items-center justify-between"><span>Administración</span><span id="mobile-pending-badge" class="hidden px-2 py-0.5 text-[10px] font-bold bg-gold-400 text-forest-950 rounded-full">0</span></button>
+            <a href="#contacto" class="mobile-link mt-2 w-full text-center py-3 rounded-full bg-gold-400 text-forest-950 font-semibold">Contactar / Reservar</a>
+        </nav>
+    </div>
+</header>
+
+<!-- HERO -->
+<section id="inicio" class="relative min-h-screen flex items-center justify-center pt-24 pb-16 px-4 sm:px-8 lg:px-14 overflow-hidden">
+    <div class="absolute inset-0 z-0"><img id="cms-hero-img" data-editable="image" data-key="heroImg" src="https://images.unsplash.com/photo-1587061949409-02df41d5e562?auto=format&fit=crop&w=2000&q=85" alt="Paisaje" class="w-full h-full object-cover object-center scale-105"><div class="hero-overlay absolute inset-0"></div><button type="button" class="admin-edit-img-btn absolute top-24 right-4 z-20 px-4 py-2 rounded-full bg-gold-400 text-forest-950 text-xs font-bold shadow-lg" onclick="changeInlineImage('heroImg')">📷 Cambiar Imagen</button></div>
+    <div class="relative z-10 max-w-5xl mx-auto text-center text-cream-50 mt-8">
+        <div class="inline-flex flex-wrap items-center justify-center gap-2.5 px-4 py-2 rounded-full bg-forest-950/60 backdrop-blur-md border border-gold-300/40 mb-8 shadow-lg"><div class="flex items-center text-gold-400"><i data-lucide="star" class="w-4 h-4 fill-gold-400"></i><i data-lucide="star" class="w-4 h-4 fill-gold-400"></i><i data-lucide="star" class="w-4 h-4 fill-gold-400"></i><i data-lucide="star" class="w-4 h-4 fill-gold-400"></i><i data-lucide="star-half" class="w-4 h-4 fill-gold-400"></i></div><span class="text-sm font-semibold text-gold-300">4.7 / 5</span><span class="text-cream-200/60">•</span><span class="text-xs sm:text-sm text-cream-100/90 font-light">Basado en <strong class="font-medium text-cream-50">160 reseñas</strong></span></div>
+        <p id="cms-hero-kicker" data-editable="text" data-key="heroKicker" class="uppercase tracking-[0.3em] text-xs sm:text-sm text-gold-300 font-medium mb-4">Hacienda Paya · Turmero, Estado Aragua</p>
+        <h1 id="cms-hero-title" data-editable="text" data-key="heroTitle" class="font-serif text-4xl sm:text-6xl md:text-7xl lg:text-[5.25rem] font-medium leading-[1.08] tracking-tight mb-6 text-cream-50 drop-shadow-sm">Hacienda Rincón Grande</h1>
+        <p id="cms-hero-subtitle" data-editable="text" data-key="heroSubtitle" class="max-w-2xl mx-auto text-base sm:text-lg md:text-xl text-cream-100/90 font-light leading-relaxed mb-10">Un santuario de naturaleza exuberante, recreación familiar y encanto campestre venezolano donde el tiempo se detiene para celebrar la vida al aire libre.</p>
+        <div class="flex flex-col sm:flex-row items-center justify-center gap-4"><a href="#gastronomia" class="w-full sm:w-auto inline-flex items-center justify-center gap-2.5 px-8 py-4 rounded-full bg-cream-50 text-forest-950 hover:bg-gold-300 font-semibold text-sm sm:text-base transition-all shadow-xl"><span>Nuestra Gastronomía</span><i data-lucide="utensils" class="w-4 h-4"></i></a><a href="#contacto" class="w-full sm:w-auto inline-flex items-center justify-center gap-2.5 px-8 py-4 rounded-full bg-forest-900/60 hover:bg-forest-800/80 text-cream-50 border border-cream-50/35 backdrop-blur-md font-medium text-sm sm:text-base transition-all"><span>Contactar / Reservar</span><i data-lucide="calendar-heart" class="w-4 h-4 text-gold-300"></i></a></div>
+    </div>
+</section>
+
+<!-- ESENCIA -->
+<section id="esencia" class="py-20 sm:py-28 px-4 sm:px-8 lg:px-14 bg-cream-100">
+    <div class="max-w-7xl mx-auto"><div class="grid grid-cols-1 lg:grid-cols-12 gap-12 lg:gap-16 items-center">
+        <div class="lg:col-span-6 relative"><div class="img-zoom-container rounded-3xl shadow-editorial aspect-[4/5] bg-cream-200 relative group"><img id="cms-esencia-img" data-editable="image" data-key="esenciaImg" src="https://images.unsplash.com/photo-1596394516093-501ba68a0ba6?auto=format&fit=crop&w=1200&q=85" alt="Senderos" class="w-full h-full object-cover"><button type="button" onclick="openAlbumModal('esencia',0)" class="absolute top-4 right-4 px-4 py-2 rounded-full bg-forest-950/75 hover:bg-gold-400 text-cream-50 backdrop-blur-md text-xs font-semibold flex items-center gap-1.5 shadow-lg"><i data-lucide="eye" class="w-3.5 h-3.5"></i><span>Ver fotos</span></button><button type="button" class="admin-edit-img-btn absolute bottom-16 right-4 px-3 py-2 rounded-full bg-gold-400 text-forest-950 text-xs font-bold shadow-lg" onclick="changeInlineImage('esenciaImg')">📷 Cambiar</button><button type="button" class="admin-add-btn absolute bottom-4 right-4 px-3 py-2 rounded-full bg-gold-400 text-forest-950 text-xs font-bold shadow-lg" onclick="addSubImageInline('esencia')">+ Sub-imágenes</button></div></div>
+        <div class="lg:col-span-6"><div class="inline-flex items-center gap-2 text-terracotta-600 font-semibold text-xs uppercase tracking-[0.22em] mb-4"><span class="w-8 h-px bg-terracotta-500"></span><span>Nuestra Esencia</span></div><h2 id="cms-esencia-title" data-editable="text" data-key="esenciaTitle" class="font-serif text-3xl sm:text-4xl lg:text-5xl text-forest-900 font-medium leading-[1.15] mb-6">Un refugio campestre donde la familia y la naturaleza se encuentran</h2><p id="cms-esencia-p1" data-editable="text" data-key="esenciaP1" class="text-forest-800/85 text-base sm:text-lg leading-relaxed mb-6">Ubicada en el corazón verde de Hacienda Paya, Turmero, Hacienda Rincón Grande nace con el propósito de ofrecer un respiro auténtico lejos del ritmo acelerado de la ciudad.</p><p id="cms-esencia-p2" data-editable="text" data-key="esenciaP2" class="text-forest-800/80 text-base leading-relaxed mb-8">Ya sea para disfrutar de un domingo soleado en familia, compartir una tarde inolvidable entre amigos o celebrar momentos significativos al aire libre.</p></div>
+    </div></div>
+</section>
+
+<!-- EXPERIENCIAS -->
+<section id="experiencias" class="py-20 sm:py-28 px-4 sm:px-8 lg:px-14 bg-forest-900 text-cream-50">
+    <div class="max-w-7xl mx-auto"><div class="flex flex-col md:flex-row md:items-end justify-between mb-16 gap-6"><div class="max-w-2xl"><div class="inline-flex items-center gap-2 text-gold-300 font-semibold text-xs uppercase tracking-[0.22em] mb-4"><span class="w-8 h-px bg-gold-400"></span><span>Experiencias y Espacios</span></div><h2 class="font-serif text-3xl sm:text-4xl lg:text-5xl font-medium leading-tight" data-editable="text" data-key="experienciasTitle">Escenarios creados para disfrutar sin prisa</h2></div><p class="max-w-md text-cream-200/80 text-sm sm:text-base font-light leading-relaxed" data-editable="text" data-key="experienciasDesc">Haz clic en "Ver" en cada espacio para explorar su galería completa.</p></div>
+    <div id="public-experiences-grid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 lg:gap-7"></div></div>
+</section>
+
+<!-- GASTRONOMÍA -->
+<section id="gastronomia" class="py-20 sm:py-28 px-4 sm:px-8 lg:px-14 bg-cream-50 border-b editorial-border">
+    <div class="max-w-7xl mx-auto"><div class="text-center max-w-3xl mx-auto mb-12"><div class="inline-flex items-center justify-center gap-2 text-terracotta-600 font-semibold text-xs uppercase tracking-[0.22em] mb-3"><span class="w-6 h-px bg-terracotta-500"></span><span>Sabores de Nuestra Tierra</span><span class="w-6 h-px bg-terracotta-500"></span></div><h2 class="font-serif text-3xl sm:text-4xl lg:text-5xl text-forest-900 font-medium mb-4" data-editable="text" data-key="gastronomiaTitle">Nuestra Gastronomía</h2><p class="text-forest-700 text-sm sm:text-base leading-relaxed" data-editable="text" data-key="gastronomiaDesc">Disfruta de la auténtica cocina campestre venezolana.</p></div>
+    <div class="max-w-4xl mx-auto mb-16"><div class="flex flex-wrap justify-center gap-2 mb-4" id="meal-tabs-container"></div><div id="featured-meal-display" class="relative rounded-3xl overflow-hidden shadow-editorial bg-cream-200 aspect-[16/9]"></div><button type="button" class="admin-edit-img-btn mt-2 px-4 py-2 rounded-full bg-gold-400 text-forest-950 text-xs font-bold shadow" onclick="changeMealImage()">📷 Cambiar Imagen del Servicio</button><button type="button" class="admin-add-btn mt-2 ml-2 px-4 py-2 rounded-full bg-gold-400 text-forest-950 text-xs font-bold shadow" onclick="addSubImageInline('meal-'+selectedMealTab)">+ Sub-imágenes</button></div>
+    <div class="p-6 sm:p-10 rounded-3xl bg-cream-100 border border-forest-900/10 shadow-soft"><div class="flex flex-col md:flex-row md:items-center justify-between gap-4 mb-6"><div><span class="text-xs uppercase tracking-widest text-terracotta-600 font-semibold block mb-1">Carta Campestre</span><h3 class="font-serif text-2xl sm:text-3xl font-medium text-forest-900">Platos de la Hacienda</h3></div></div>
+    <div id="carta-campestre-preview" class="relative rounded-2xl overflow-hidden shadow-lg bg-cream-200 aspect-[16/7] max-w-2xl mx-auto mb-4"><img id="carta-preview-img" src="https://images.unsplash.com/photo-1504674900247-0877df9cc836?auto=format&fit=crop&w=1200&q=80" alt="Carta" class="w-full h-full object-cover"><div class="absolute inset-0 bg-gradient-to-t from-forest-950/70 via-transparent to-transparent flex items-end justify-between p-4 sm:p-6"><div><span class="text-xs uppercase tracking-widest text-gold-300 font-semibold">Nuestra Carta</span><h3 class="font-serif text-2xl sm:text-3xl font-semibold text-cream-50">Platos de la Hacienda</h3></div><button type="button" onclick="openCartaModal()" class="px-5 py-2.5 rounded-full bg-gold-400 hover:bg-gold-300 text-forest-950 text-sm font-bold shadow-lg flex items-center gap-2"><i data-lucide="book-open" class="w-4 h-4"></i>Ver Carta</button></div><button type="button" class="admin-edit-img-btn absolute top-3 right-3 px-3 py-1.5 rounded-full bg-gold-400 text-forest-950 text-xs font-bold shadow" onclick="changeCartaImage()">📷 Cambiar</button></div></div></div>
+</section>
+
+<!-- MODAL CARTA -->
+<div id="carta-modal" class="fixed inset-0 z-50 hidden modal-backdrop flex items-center justify-center p-3 sm:p-6 overflow-y-auto">
+    <div class="bg-cream-50 w-full max-w-4xl rounded-3xl shadow-2xl border border-forest-900/15 overflow-hidden my-auto max-h-[92vh] flex flex-col">
+        <div class="bg-forest-900 text-cream-50 px-6 py-4 flex items-center justify-between border-b border-gold-400/20 shrink-0"><div class="flex items-center gap-3"><i data-lucide="book-open" class="w-5 h-5 text-gold-300"></i><h3 class="font-serif text-xl font-medium">Carta Campestre</h3></div><button type="button" onclick="closeCartaModal()" class="p-2 rounded-full bg-cream-50/10 hover:bg-gold-400 hover:text-forest-950 text-cream-50"><i data-lucide="x" class="w-5 h-5"></i></button></div>
+        <div class="p-6 overflow-y-auto flex-1"><div class="flex flex-wrap gap-2 mb-6" id="carta-filter-pills"><button type="button" onclick="filterCartaDishes('Todos')" data-cat="Todos" class="carta-filter-btn px-4 py-2 rounded-full text-xs font-semibold bg-forest-900 text-cream-50">Todos</button><button type="button" onclick="filterCartaDishes('Desayuno')" data-cat="Desayuno" class="carta-filter-btn px-4 py-2 rounded-full text-xs font-semibold bg-cream-200 text-forest-800">Desayuno</button><button type="button" onclick="filterCartaDishes('Almuerzo')" data-cat="Almuerzo" class="carta-filter-btn px-4 py-2 rounded-full text-xs font-semibold bg-cream-200 text-forest-800">Almuerzo</button><button type="button" onclick="filterCartaDishes('Cena')" data-cat="Cena" class="carta-filter-btn px-4 py-2 rounded-full text-xs font-semibold bg-cream-200 text-forest-800">Cena</button><button type="button" onclick="filterCartaDishes('Bebidas y Postres')" data-cat="Bebidas y Postres" class="carta-filter-btn px-4 py-2 rounded-full text-xs font-semibold bg-cream-200 text-forest-800">Bebidas y Postres</button></div><div id="carta-dishes-grid" class="grid grid-cols-1 sm:grid-cols-2 gap-4"></div></div>
+    </div>
+</div>
+
+<!-- GALERÍA -->
+<section id="galeria" class="py-20 sm:py-28 px-4 sm:px-8 lg:px-14 bg-cream-100">
+    <div class="max-w-7xl mx-auto"><div class="text-center max-w-2xl mx-auto mb-14"><div class="inline-flex items-center justify-center gap-2 text-terracotta-600 font-semibold text-xs uppercase tracking-[0.22em] mb-3"><span class="w-6 h-px bg-terracotta-500"></span><span>Postales de la Hacienda</span><span class="w-6 h-px bg-terracotta-500"></span></div><h2 class="font-serif text-3xl sm:text-4xl lg:text-5xl text-forest-900 font-medium mb-4" data-editable="text" data-key="galeriaTitle">Atmósfera Natural y Campestre</h2><p class="text-forest-700 text-sm sm:text-base" data-editable="text" data-key="galeriaDesc">Explora la luz, los jardines y la calidez arquitectónica.</p></div><div id="public-gallery-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-6 auto-rows-[250px] sm:auto-rows-[270px]"></div></div>
+</section>
+
+<!-- VIDEOS -->
+<section id="videos-hacienda" class="py-16 sm:py-24 px-4 sm:px-8 lg:px-14 bg-cream-50 border-t editorial-border">
+    <div class="max-w-7xl mx-auto"><div class="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-12"><div><div class="inline-flex items-center gap-2 text-terracotta-600 font-semibold text-xs uppercase tracking-[0.22em] mb-3"><span class="w-8 h-px bg-terracotta-500"></span><span>Recorridos Audiovisuales</span></div><h2 class="font-serif text-3xl sm:text-4xl text-forest-900 font-medium" data-editable="text" data-key="videosTitle">Vive la Hacienda en Movimiento</h2></div><p class="text-sm text-forest-700 max-w-md" data-editable="text" data-key="videosDesc">Disfruta de los momentos y recorridos publicados.</p></div><div id="public-videos-grid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 sm:gap-8"></div></div>
+</section>
+
+<!-- UBICACIÓN Y RESERVA -->
+<section id="ubicacion" class="py-20 sm:py-28 px-4 sm:px-8 lg:px-14 bg-cream-100">
+    <div class="max-w-7xl mx-auto"><div class="grid grid-cols-1 lg:grid-cols-12 gap-12 lg:gap-14">
+        <div class="lg:col-span-5 flex flex-col justify-between space-y-8"><div><div class="inline-flex items-center gap-2 text-terracotta-600 font-semibold text-xs uppercase tracking-[0.22em] mb-4"><span class="w-8 h-px bg-terracotta-500"></span><span>Cómo Llegar & Contacto</span></div><h2 class="font-serif text-3xl sm:text-4xl lg:text-5xl text-forest-900 font-medium leading-tight mb-4" data-editable="text" data-key="ubicacionTitle">Te esperamos en Hacienda Paya</h2><p class="text-forest-700 text-base leading-relaxed" data-editable="text" data-key="ubicacionDesc">Planifica tu próxima visita y comunícate con nuestro equipo.</p></div>
+        <div class="space-y-4"><div class="p-5 rounded-2xl bg-cream-50 border border-forest-900/10 flex items-start gap-4 shadow-sm"><div class="p-3 rounded-xl bg-forest-900 text-gold-300 shrink-0"><i data-lucide="map-pin" class="w-5 h-5"></i></div><div><span class="text-xs uppercase tracking-wider text-forest-600 font-semibold block mb-1">Dirección Exacta</span><p id="cms-address-text" data-editable="text" data-key="address" class="font-medium text-forest-950 text-sm">6GRR+538 Hacienda Paya, Turmero 2115, Aragua</p></div></div><div class="p-5 rounded-2xl bg-cream-50 border border-forest-900/10 flex items-center gap-4 shadow-sm"><div class="p-3 rounded-xl bg-terracotta-500 text-cream-50 shrink-0"><i data-lucide="phone-call" class="w-5 h-5"></i></div><div><span class="text-xs uppercase tracking-wider text-forest-600 font-semibold block mb-1">Teléfono</span><a id="cms-phone-link" data-editable="text" data-key="phone" href="tel:02124901709" class="font-serif text-xl font-semibold text-forest-950">0212-4901709</a></div></div></div>
+        <div class="relative rounded-3xl overflow-hidden border border-forest-900/15 shadow-soft bg-forest-900 text-cream-50 p-6 sm:p-8"><div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4"><div><div class="inline-flex items-center gap-2 text-gold-300 text-xs font-semibold uppercase tracking-widest mb-1.5"><i data-lucide="navigation" class="w-4 h-4"></i><span>Ubicación Satelital</span></div><h3 class="font-serif text-xl font-medium mb-1">Abrir ruta en Google Maps</h3></div><a href="https://maps.app.goo.gl/33DmMsvULmihNmSGA" target="_blank" class="inline-flex items-center justify-center gap-2 px-5 py-3 rounded-full bg-gold-400 hover:bg-gold-300 text-forest-950 font-semibold text-sm shadow-lg shrink-0"><span>Google Maps</span><i data-lucide="external-link" class="w-4 h-4"></i></a></div></div></div>
+        <div id="contacto" class="lg:col-span-7"><div class="p-7 sm:p-10 rounded-3xl bg-cream-50 border border-forest-900/10 shadow-editorial"><span class="text-xs uppercase tracking-[0.22em] text-terracotta-600 font-semibold block mb-2">Atención Personalizada</span><h3 class="font-serif text-2xl sm:text-3xl text-forest-900 font-medium mb-2">Consulta o Reserva tu Visita</h3><p class="text-sm text-forest-700 mb-6">Completa tus datos y elige tus platos. Te contactaremos por WhatsApp.</p>
+        <form id="reservation-form" class="space-y-5"><div class="grid grid-cols-1 sm:grid-cols-2 gap-4"><div><label class="block text-xs font-semibold uppercase text-forest-800 mb-1.5">Nombre *</label><input type="text" id="nombre" required placeholder="Ej. María Gómez" class="w-full px-4 py-3 rounded-xl bg-cream-100/70 border border-forest-900/15 text-sm"></div><div><label class="block text-xs font-semibold uppercase text-forest-800 mb-1.5">Teléfono *</label><input type="tel" id="telefono" required placeholder="Ej. 0414-1234567" class="w-full px-4 py-3 rounded-xl bg-cream-100/70 border border-forest-900/15 text-sm"></div></div>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4"><div><label class="block text-xs font-semibold uppercase text-forest-800 mb-1.5">Fecha *</label><input type="date" id="fecha" required class="w-full px-4 py-3 rounded-xl bg-cream-100/70 border border-forest-900/15 text-sm"></div><div><label class="block text-xs font-semibold uppercase text-forest-800 mb-1.5">Tipo de Visita</label><select id="motivo" class="w-full px-4 py-3 rounded-xl bg-cream-100/70 border border-forest-900/15 text-sm"><option>Pasadía Familiar</option><option>Almuerzo o Degustación</option><option>Celebración Privada</option><option>Encuentro Corporativo</option></select></div></div>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4"><div><label class="block text-xs font-semibold uppercase text-forest-800 mb-1.5">Adultos *</label><input type="number" id="res-adults" min="0" value="2" onchange="updateReservationTotals()" class="w-full px-4 py-3 rounded-xl bg-cream-100/70 border border-forest-900/15 text-sm"></div><div><label class="block text-xs font-semibold uppercase text-forest-800 mb-1.5">Niños *</label><input type="number" id="res-children" min="0" value="0" onchange="updateReservationTotals()" class="w-full px-4 py-3 rounded-xl bg-cream-100/70 border border-forest-900/15 text-sm"></div></div>
+        <div id="active-promos-banner" class="hidden p-4 rounded-2xl bg-gold-300/25 border border-gold-400/50 text-sm text-forest-900 font-medium"></div>
+        <div class="p-4 rounded-2xl bg-cream-100 border border-gold-400/40 space-y-4"><div class="flex items-center justify-between"><span class="text-xs font-bold uppercase text-forest-900">Selecciona tus Platos</span><span id="res-dishes-total-badge" class="text-xs font-bold text-forest-800 bg-gold-300/35 px-2.5 py-0.5 rounded-full">$0.00</span></div><div class="flex flex-wrap gap-2" id="res-meal-tabs"></div><div id="res-dishes-visual-grid" class="grid grid-cols-1 sm:grid-cols-2 gap-3 max-h-72 overflow-y-auto pr-1"></div><div id="res-selected-dishes-summary" class="space-y-1 text-xs text-forest-800 border-t editorial-border pt-2"><p class="italic text-forest-600">No has agregado platos todavía.</p></div></div>
+        <div class="p-4 rounded-2xl bg-forest-900/5 border border-forest-900/10 text-sm"><div class="flex justify-between"><span>Entrada Adulto:</span><span id="entry-adult-price-display" class="font-semibold">$5.00</span></div><div class="flex justify-between"><span>Entrada Niño:</span><span id="entry-child-price-display" class="font-semibold">$3.00</span></div><div class="flex justify-between font-bold text-forest-900 mt-1 pt-1 border-t"><span>Total Entradas:</span><span id="entry-total-display">$0.00</span></div></div>
+        <div><label class="block text-xs font-semibold uppercase text-forest-800 mb-1.5">Detalles adicionales</label><textarea id="mensaje" rows="2" placeholder="Alergias, hora de llegada..." class="w-full px-4 py-3 rounded-xl bg-cream-100/70 border border-forest-900/15 text-sm resize-none"></textarea></div>
+        <div class="p-4 rounded-2xl bg-gold-300/20 border border-gold-400/40 flex items-center justify-between text-sm font-bold text-forest-900"><span>TOTAL ESTIMADO:</span><span id="reservation-grand-total">$0.00</span></div>
+        <button type="submit" class="w-full py-4 px-6 rounded-full bg-forest-900 hover:bg-forest-800 text-cream-50 font-semibold transition-all shadow-lg flex items-center justify-center gap-2.5"><span>Enviar Reserva por WhatsApp</span><i data-lucide="send" class="w-4 h-4 text-gold-300"></i></button></form>
+        <div id="form-confirmation" class="hidden mt-6 p-6 rounded-2xl bg-forest-900 text-cream-50 border border-gold-400/40"><div class="flex items-start gap-4"><div class="p-2.5 rounded-full bg-gold-400 text-forest-950 shrink-0"><i data-lucide="check" class="w-5 h-5"></i></div><div class="space-y-2"><h4 class="font-serif text-lg font-medium text-gold-300">¡Reserva registrada!</h4><p id="confirmation-summary" class="text-xs sm:text-sm text-cream-100/90"></p><button type="button" onclick="resetForm()" class="mt-2 text-xs font-semibold text-gold-300 hover:text-cream-50 underline block">Realizar otra reserva</button></div></div></div>
+        </div></div>
+    </div></div>
+</section>
+
+<!-- FOOTER -->
+<footer class="bg-forest-950 text-cream-200/80 pt-16 pb-10 px-4 sm:px-8 lg:px-14 border-t border-cream-50/10">
+    <div class="max-w-7xl mx-auto"><div class="flex flex-col md:flex-row items-start md:items-center justify-between gap-8 pb-12 border-b border-cream-50/10"><div><a href="#inicio" class="inline-flex items-center gap-3 text-cream-50 mb-3"><i data-lucide="trees" class="w-6 h-6 text-gold-400"></i><span class="font-serif text-2xl font-medium tracking-wide">Hacienda Rincón Grande</span></a><p class="text-xs sm:text-sm text-cream-200/70 max-w-md"><span id="cms-footer-address">6GRR+538 Hacienda Paya, Turmero</span> · <a id="cms-footer-phone" href="tel:02124901709" class="hover:text-gold-300">0212-4901709</a></p></div><nav class="flex flex-wrap gap-x-6 gap-y-3 text-xs sm:text-sm font-medium text-cream-100/85"><a href="#inicio" class="hover:text-gold-300">Inicio</a><a href="#esencia" class="hover:text-gold-300">Esencia</a><a href="#gastronomia" class="hover:text-gold-300">Gastronomía</a><a href="#galeria" class="hover:text-gold-300">Galería</a><button type="button" onclick="openStaffModal()" class="hover:text-gold-300">Personal</button><button type="button" onclick="openAdminModal()" class="hover:text-gold-300">Administración</button></nav></div>
+    <div class="pt-8 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-cream-200/60"><p>© <span id="current-year">2026</span> Hacienda Rincón Grande.</p><div class="flex items-center gap-4"><span class="inline-flex items-center gap-1.5"><i data-lucide="cloud" class="w-3.5 h-3.5 text-gold-400"></i>Sincronizado en la nube</span><span>•</span><a href="https://maps.app.goo.gl/33DmMsvULmihNmSGA" target="_blank" class="hover:text-gold-300">Google Maps</a></div></div></div>
+</footer>
+
+<!-- MODAL PERSONAL -->
+<div id="staff-modal" role="dialog" aria-modal="true" class="fixed inset-0 z-50 hidden modal-backdrop flex items-center justify-center p-3 sm:p-6 overflow-y-auto">
+    <div class="bg-cream-50 text-forest-950 w-full max-w-5xl rounded-3xl shadow-2xl border border-forest-900/15 overflow-hidden my-auto max-h-[92vh] flex flex-col">
+        <div class="bg-forest-900 text-cream-50 px-6 py-5 flex items-center justify-between border-b border-gold-400/20 shrink-0"><div class="flex items-center gap-3"><div class="w-10 h-10 rounded-full bg-gold-400/20 border border-gold-300/40 flex items-center justify-center text-gold-300"><i data-lucide="users" class="w-5 h-5"></i></div><div><h3 class="font-serif text-xl sm:text-2xl font-medium">Nuestro Personal</h3><p class="text-xs text-gold-300/90">Equipo y Acceso Interno</p></div></div><button type="button" onclick="closeStaffModal()" class="p-2 rounded-full bg-cream-50/10 hover:bg-gold-400 hover:text-forest-950 text-cream-50"><i data-lucide="x" class="w-5 h-5"></i></button></div>
+        <div class="p-6 sm:p-8 overflow-y-auto flex-1 space-y-8">
+            <div><div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-5"><div><h4 class="font-serif text-xl font-semibold text-forest-900">Equipo</h4><p class="text-xs text-forest-700">Personal activo.</p></div><span id="approved-staff-count" class="inline-flex items-center px-3 py-1 rounded-full bg-forest-800/10 text-forest-900 text-xs font-semibold">0</span></div><div id="public-staff-cards" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5"></div></div>
+            <div id="staff-login-card" class="max-w-xl mx-auto p-6 sm:p-8 rounded-3xl bg-cream-100 border border-forest-900/10 shadow-soft"><div class="w-12 h-12 rounded-2xl bg-forest-900 text-gold-300 flex items-center justify-center mb-4"><i data-lucide="lock" class="w-6 h-6"></i></div><h4 class="font-serif text-2xl font-medium text-forest-900 mb-2">Acceso del Personal</h4><p class="text-xs sm:text-sm text-forest-700 mb-6">Ingresa con tu nombre y contraseña aprobada.</p><form id="staff-login-form" class="space-y-4"><div><label class="block text-xs font-semibold uppercase text-forest-800 mb-1.5">Nombre Completo</label><input type="text" id="login-staff-name" required placeholder="Ej. José Pérez" class="w-full px-4 py-3 rounded-xl bg-cream-50 border border-forest-900/15 text-sm"></div><div><label class="block text-xs font-semibold uppercase text-forest-800 mb-1.5">Contraseña</label><input type="password" id="login-staff-pass" required placeholder="••••••••" class="w-full px-4 py-3 rounded-xl bg-cream-50 border border-forest-900/15 text-sm"></div><button type="submit" class="w-full py-3.5 rounded-full bg-forest-900 hover:bg-forest-800 text-cream-50 font-semibold text-sm shadow">Ingresar</button></form></div>
+            <div id="staff-workspace-card" class="hidden p-6 sm:p-8 rounded-3xl bg-cream-100 border border-forest-900/15 shadow-soft space-y-5"><div class="flex items-center justify-between gap-4 border-b editorial-border pb-4"><div class="flex items-center gap-3.5"><img id="ws-staff-img" src="" alt="" class="w-14 h-14 rounded-full object-cover border-2 border-gold-400"><div><h4 id="ws-staff-name" class="font-serif text-xl font-semibold text-forest-900"></h4><span id="ws-staff-role" class="text-xs font-semibold text-terracotta-600 uppercase"></span></div></div><button type="button" onclick="logoutStaffWorkspace()" class="px-3.5 py-2 rounded-full bg-cream-200 hover:bg-terracotta-500 hover:text-cream-50 text-xs font-semibold">Salir</button></div><div><h5 class="text-xs font-bold uppercase text-forest-800 mb-3 flex items-center gap-1.5"><i data-lucide="clipboard-list" class="w-4 h-4 text-terracotta-600"></i>Mis Labores:</h5><div id="ws-staff-tasks" class="space-y-2.5"></div></div><div class="pt-4 border-t editorial-border"><h5 class="text-xs font-bold uppercase text-forest-800 mb-3 flex items-center gap-1.5"><i data-lucide="camera" class="w-4 h-4 text-terracotta-600"></i>Subir Imagen de Labor</h5><form id="staff-task-image-form" class="space-y-3"><div><label class="block text-xs font-semibold text-forest-700 mb-1">Descripción *</label><input type="text" id="task-img-desc" required placeholder="Ej. Poda de jardín" class="w-full px-3.5 py-2.5 rounded-xl bg-cream-50 border border-forest-900/15 text-sm"></div><div><label class="block text-xs font-semibold text-forest-700 mb-1">Imagen *</label><input type="file" accept="image/*" id="task-img-file" required class="w-full text-xs"></div><button type="submit" class="w-full py-3 rounded-full bg-forest-900 hover:bg-forest-800 text-cream-50 font-semibold text-sm shadow flex items-center justify-center gap-2"><i data-lucide="send" class="w-4 h-4 text-gold-300"></i> Enviar al Administrador</button></form><div id="staff-task-images-list" class="mt-4 space-y-2"></div></div>
+            <div id="staff-finance-section" class="pt-4 border-t editorial-border hidden"><h5 class="text-xs font-bold uppercase text-forest-800 mb-3 flex items-center gap-1.5"><i data-lucide="wallet" class="w-4 h-4 text-gold-600"></i>Registrar Ingreso / Gasto</h5><div class="p-4 rounded-2xl bg-gold-300/20 border border-gold-400/40 mb-3"><p class="text-xs text-forest-800 font-semibold mb-1">Categorías asignadas:</p><div id="staff-assigned-categories" class="flex flex-wrap gap-1.5"></div></div><form id="staff-finance-form" class="space-y-3"><div class="grid grid-cols-1 sm:grid-cols-2 gap-3"><div><label class="block text-xs font-semibold text-forest-700 mb-1">Tipo *</label><select id="sf-type" class="w-full px-3 py-2 rounded-xl bg-cream-50 border border-forest-900/15 text-sm"><option value="income">Ingreso</option><option value="expense">Gasto</option></select></div><div><label class="block text-xs font-semibold text-forest-700 mb-1">Categoría *</label><select id="sf-category" class="w-full px-3 py-2 rounded-xl bg-cream-50 border border-forest-900/15 text-sm"></select></div></div><div class="grid grid-cols-1 sm:grid-cols-2 gap-3"><div><label class="block text-xs font-semibold text-forest-700 mb-1">Monto ($) *</label><input type="number" step="0.01" min="0.01" id="sf-amount" required placeholder="0.00" class="w-full px-3 py-2 rounded-xl bg-cream-50 border border-forest-900/15 text-sm font-semibold"></div><div><label class="block text-xs font-semibold text-forest-700 mb-1">Fecha *</label><input type="date" id="sf-date" required class="w-full px-3 py-2 rounded-xl bg-cream-50 border border-forest-900/15 text-sm"></div></div><div><label class="block text-xs font-semibold text-forest-700 mb-1">Descripción *</label><input type="text" id="sf-desc" required placeholder="Concepto" class="w-full px-3 py-2 rounded-xl bg-cream-50 border border-forest-900/15 text-sm"></div><div><label class="block text-xs font-semibold text-forest-700 mb-1">Comprobante (imagen) *</label><input type="file" accept="image/*" id="sf-receipt" required class="w-full text-xs"></div><button type="submit" class="w-full py-3 rounded-full bg-gold-400 hover:bg-gold-300 text-forest-950 font-bold text-sm shadow flex items-center justify-center gap-2"><i data-lucide="upload" class="w-4 h-4"></i> Guardar en Historial</button></form><div id="staff-finance-history" class="mt-3 space-y-2 max-h-56 overflow-y-auto"></div></div></div>
+        </div>
+    </div>
+</div>
+
+<!-- MODAL ADMIN -->
+<div id="admin-modal" role="dialog" aria-modal="true" class="fixed inset-0 z-50 hidden modal-backdrop flex items-center justify-center p-2 sm:p-5 overflow-y-auto">
+    <div class="bg-cream-50 text-forest-950 w-full max-w-6xl rounded-3xl shadow-2xl border border-forest-900/20 overflow-hidden my-auto max-h-[94vh] flex flex-col">
+        <div class="bg-forest-950 text-cream-50 px-5 sm:px-8 py-4 flex items-center justify-between border-b border-gold-400/25 shrink-0"><div class="flex items-center gap-3"><div class="w-10 h-10 rounded-xl bg-terracotta-500 flex items-center justify-center shadow"><i data-lucide="shield-check" class="w-5 h-5"></i></div><div><h3 class="font-serif text-lg sm:text-2xl font-medium leading-none">Administración</h3><p class="text-[11px] text-gold-300 tracking-wider uppercase mt-1">Hacienda Rincón Grande</p></div></div><div class="flex items-center gap-2"><button type="button" onclick="forceCloudSync()" class="px-3 py-1.5 rounded-full bg-gold-400/30 hover:bg-gold-400 text-cream-50 hover:text-forest-950 text-xs font-medium inline-flex items-center gap-1"><i data-lucide="refresh-cw" class="w-3.5 h-3.5"></i> Sincronizar</button><button id="admin-logout-btn" type="button" onclick="lockAdminPanel()" class="hidden px-3 py-1.5 rounded-full bg-cream-50/10 hover:bg-terracotta-500 text-xs font-medium text-cream-100">Bloquear</button><button type="button" onclick="closeAdminModal()" class="p-2 rounded-full bg-cream-50/10 hover:bg-gold-400 hover:text-forest-950 text-cream-50"><i data-lucide="x" class="w-5 h-5"></i></button></div></div>
+        <div id="admin-login-gate" class="p-8 sm:p-14 flex items-center justify-center flex-1 overflow-y-auto"><div class="max-w-md w-full p-8 rounded-3xl bg-cream-100 border border-forest-900/15 shadow-editorial text-center"><div class="w-14 h-14 rounded-2xl bg-forest-900 text-gold-300 flex items-center justify-center mx-auto mb-4 shadow-md"><i data-lucide="lock" class="w-7 h-7"></i></div><h4 class="font-serif text-2xl font-semibold text-forest-900 mb-2">Acceso Administrativo</h4><p class="text-xs sm:text-sm text-forest-700 mb-6">Ingresa la contraseña para gestionar todo.</p><form id="admin-auth-form" class="space-y-4 text-left"><div><label class="block text-xs font-semibold uppercase text-forest-800 mb-1.5">Contraseña</label><input type="password" id="admin-password-input" required placeholder="••••••••" class="w-full px-4 py-3.5 rounded-xl bg-cream-50 border border-forest-900/20 text-sm"><p class="text-[11px] text-forest-600 mt-1.5 flex items-center gap-1"><i data-lucide="info" class="w-3.5 h-3.5 text-terracotta-500"></i><span>Clave: <strong class="font-mono text-forest-900">admin123</strong></span></p></div><button type="submit" class="w-full py-3.5 rounded-full bg-forest-900 hover:bg-forest-800 text-cream-50 font-semibold text-sm shadow-lg">Ingresar</button></form></div></div>
+        <div id="admin-workspace" class="hidden flex-1 flex flex-col overflow-hidden">
+            <div class="bg-cream-200/90 px-4 sm:px-8 py-3 border-b editorial-border flex flex-wrap items-center gap-2 shrink-0">
+                <button type="button" onclick="switchAdminTab('finanzas')" id="admin-tab-btn-finanzas" class="admin-tab-btn px-4 py-2 rounded-full text-xs sm:text-sm font-semibold bg-forest-900 text-cream-50 flex items-center gap-1.5"><i data-lucide="wallet" class="w-4 h-4 text-gold-300"></i><span>Finanzas</span></button>
+                <button type="button" onclick="switchAdminTab('personal')" id="admin-tab-btn-personal" class="admin-tab-btn px-4 py-2 rounded-full text-xs sm:text-sm font-semibold bg-cream-50 text-forest-800 flex items-center gap-1.5"><i data-lucide="users-round" class="w-4 h-4 text-terracotta-500"></i><span>Personal</span><span id="admin-tab-pending-count" class="hidden px-1.5 py-0.5 text-[10px] font-bold bg-terracotta-500 text-cream-50 rounded-full">0</span><span id="admin-tab-task-count" class="hidden px-1.5 py-0.5 text-[10px] font-bold bg-red-500 text-cream-50 rounded-full">0</span></button>
+                <button type="button" onclick="switchAdminTab('gastronomia')" id="admin-tab-btn-gastronomia" class="admin-tab-btn px-4 py-2 rounded-full text-xs sm:text-sm font-semibold bg-cream-50 text-forest-800 flex items-center gap-1.5"><i data-lucide="utensils" class="w-4 h-4 text-forest-700"></i><span>Gastronomía</span></button>
+                <button type="button" onclick="switchAdminTab('cms')" id="admin-tab-btn-cms" class="admin-tab-btn px-4 py-2 rounded-full text-xs sm:text-sm font-semibold bg-cream-50 text-forest-800 flex items-center gap-1.5"><i data-lucide="images" class="w-4 h-4 text-forest-700"></i><span>Contenido</span></button>
+                <button type="button" onclick="enterInlineEditMode()" class="px-4 py-2 rounded-full text-xs sm:text-sm font-semibold bg-gold-400 text-forest-950 hover:bg-gold-300 flex items-center gap-1.5 ml-auto"><i data-lucide="pencil" class="w-4 h-4"></i><span>✏️ Editar Página</span></button>
+            </div>
+            <div class="p-4 sm:p-8 overflow-y-auto flex-1 space-y-8">
+
+                <!-- FINANZAS -->
+                <div id="admin-tab-finanzas" class="space-y-8">
+                    <div class="p-5 sm:p-6 rounded-3xl bg-forest-900 text-cream-50 flex flex-col md:flex-row md:items-center justify-between gap-4 shadow-editorial"><div><span class="text-xs uppercase tracking-widest text-gold-300 font-semibold block mb-1">Control Contable</span><h4 class="font-serif text-2xl font-medium">Gastos, Ingresos y Punto de Equilibrio</h4><p class="text-xs sm:text-sm text-cream-200/80 mt-1">Todo se guarda automáticamente en la nube.</p></div><button type="button" onclick="toggleBreakEvenPanel()" class="inline-flex items-center justify-center gap-2.5 px-6 py-3.5 rounded-full bg-gold-400 hover:bg-gold-300 text-forest-950 font-bold text-sm shadow-lg shrink-0"><i data-lucide="scale" class="w-5 h-5"></i><span>Punto de Equilibrio</span></button></div>
+                    <div id="break-even-panel" class="p-6 sm:p-8 rounded-3xl bg-cream-100 border-2 border-gold-400/60 shadow-soft space-y-6"><div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b editorial-border pb-4"><div class="flex items-center gap-3"><div class="p-3 rounded-2xl bg-forest-900 text-gold-300"><i data-lucide="trending-up" class="w-6 h-6"></i></div><div><h5 class="font-serif text-xl sm:text-2xl font-semibold text-forest-900">Punto de Equilibrio Semanal</h5></div></div><div class="flex items-center gap-2"><label for="be-week-selector" class="text-xs font-semibold text-forest-800">Semana:</label><input type="week" id="be-week-selector" onchange="calculateBreakEven()" class="px-3 py-2 rounded-xl bg-cream-50 border border-forest-900/20 text-xs font-semibold"></div></div><div class="grid grid-cols-1 md:grid-cols-3 gap-5"><div class="p-5 rounded-2xl bg-cream-50 border border-forest-900/10 shadow-sm"><span class="text-xs uppercase tracking-wider text-forest-600 font-semibold block mb-1">Debe Generar</span><div id="be-weekly-target" class="font-serif text-3xl font-bold text-forest-900">$0.00</div></div><div class="p-5 rounded-2xl bg-cream-50 border border-forest-900/10 shadow-sm"><span class="text-xs uppercase tracking-wider text-forest-600 font-semibold block mb-1">Ingresos</span><div id="be-weekly-income" class="font-serif text-3xl font-bold text-forest-800">$0.00</div><p id="be-weekly-expense-detail" class="text-xs text-forest-700 mt-1.5">Gastos: $0.00</p></div><div id="be-net-card" class="p-5 rounded-2xl bg-emerald-50 border border-emerald-500/30 shadow-sm"><span class="text-xs uppercase tracking-wider text-emerald-800 font-bold block mb-1">Resultado</span><div id="be-net-value" class="font-serif text-3xl font-bold text-emerald-700">$0.00</div><p id="be-net-status" class="text-xs font-semibold text-emerald-800 mt-1.5">Calculando...</p></div></div><div class="space-y-2"><div class="flex justify-between text-xs font-semibold text-forest-800"><span>Cobertura de Gastos</span><span id="be-progress-percent">0%</span></div><div class="w-full h-4 rounded-full bg-cream-300 overflow-hidden p-0.5"><div id="be-progress-bar" class="h-full rounded-full bg-forest-700 transition-all" style="width:0%"></div></div></div></div>
+                    <div class="p-6 sm:p-8 rounded-3xl bg-cream-100 border border-forest-900/10 shadow-soft space-y-4"><div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3"><div><h5 class="font-serif text-xl font-semibold text-forest-900">Categorías</h5><p class="text-xs text-forest-700">Piscinas, Restaurante, Eventos, Licores u otras.</p></div><form id="admin-add-category-form" class="flex gap-2 items-end"><input type="text" id="new-category-name" required placeholder="Nueva categoría" class="px-3 py-2 rounded-xl bg-cream-50 border border-forest-900/15 text-sm"><button type="submit" class="px-4 py-2 rounded-full bg-forest-900 text-cream-50 text-xs font-bold shadow">+ Agregar</button></form></div><div id="admin-categories-list" class="flex flex-wrap gap-2"></div></div>
+                    <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                        <div class="p-6 rounded-3xl bg-cream-100 border border-forest-900/10 shadow-soft"><div class="flex items-center gap-2.5 mb-4"><div class="p-2 rounded-xl bg-terracotta-500 text-cream-50"><i data-lucide="arrow-down-circle" class="w-5 h-5"></i></div><h5 class="font-serif text-xl font-semibold text-forest-900">Registrar Gasto</h5></div><form id="expense-form" class="space-y-4"><div class="grid grid-cols-1 sm:grid-cols-2 gap-4"><div><label class="block text-xs font-semibold uppercase text-forest-800 mb-1.5">Categoría *</label><select id="exp-category" class="w-full px-3.5 py-3 rounded-xl bg-cream-50 border border-forest-900/15 text-sm"></select></div><div><label class="block text-xs font-semibold uppercase text-forest-800 mb-1.5">Fecha *</label><input type="date" id="exp-date" required class="w-full px-3.5 py-3 rounded-xl bg-cream-50 border border-forest-900/15 text-sm"></div></div><div class="grid grid-cols-1 sm:grid-cols-2 gap-4"><div><label class="block text-xs font-semibold uppercase text-forest-800 mb-1.5">Monto ($) *</label><input type="number" step="0.01" min="0.01" id="exp-amount" required placeholder="0.00" class="w-full px-3.5 py-3 rounded-xl bg-cream-50 border border-forest-900/15 text-sm font-semibold"></div><div><label class="block text-xs font-semibold uppercase text-forest-800 mb-1.5">Descripción *</label><input type="text" id="exp-desc" required placeholder="Detalle" class="w-full px-3.5 py-3 rounded-xl bg-cream-50 border border-forest-900/15 text-sm"></div></div><div><label class="block text-xs font-semibold uppercase text-forest-800 mb-1.5">Comprobante (imagen)</label><input type="file" accept="image/*" id="exp-receipt" class="text-xs"></div><button type="submit" class="w-full py-3.5 rounded-full bg-terracotta-500 hover:bg-terracotta-600 text-cream-50 font-semibold text-sm shadow">Guardar Gasto</button></form></div>
+                        <div class="p-6 rounded-3xl bg-cream-100 border border-forest-900/10 shadow-soft"><div class="flex items-center gap-2.5 mb-4"><div class="p-2 rounded-xl bg-forest-800 text-gold-300"><i data-lucide="arrow-up-circle" class="w-5 h-5"></i></div><h5 class="font-serif text-xl font-semibold text-forest-900">Registrar Ingreso</h5></div><form id="income-form" class="space-y-4"><div class="grid grid-cols-1 sm:grid-cols-2 gap-4"><div><label class="block text-xs font-semibold uppercase text-forest-800 mb-1.5">Categoría *</label><select id="inc-category" class="w-full px-3.5 py-3 rounded-xl bg-cream-50 border border-forest-900/15 text-sm"></select></div><div><label class="block text-xs font-semibold uppercase text-forest-800 mb-1.5">Fecha *</label><input type="date" id="inc-date" required class="w-full px-3.5 py-3 rounded-xl bg-cream-50 border border-forest-900/15 text-sm"></div></div><div class="grid grid-cols-1 sm:grid-cols-2 gap-4"><div><label class="block text-xs font-semibold uppercase text-forest-800 mb-1.5">Monto ($) *</label><input type="number" step="0.01" min="0.01" id="inc-amount" required placeholder="0.00" class="w-full px-3.5 py-3 rounded-xl bg-cream-50 border border-forest-900/15 text-sm font-semibold"></div><div><label class="block text-xs font-semibold uppercase text-forest-800 mb-1.5">Concepto *</label><input type="text" id="inc-desc" required placeholder="Ej. Entradas" class="w-full px-3.5 py-3 rounded-xl bg-cream-50 border border-forest-900/15 text-sm"></div></div><div><label class="block text-xs font-semibold uppercase text-forest-800 mb-1.5">Comprobante (imagen)</label><input type="file" accept="image/*" id="inc-receipt" class="text-xs"></div><button type="submit" class="w-full py-3.5 rounded-full bg-forest-900 hover:bg-forest-800 text-cream-50 font-semibold text-sm shadow">Guardar Ingreso</button></form></div>
+                    </div>
+                    <div class="p-6 sm:p-8 rounded-3xl bg-cream-100 border border-forest-900/10 shadow-soft space-y-4"><div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3"><div><h5 class="font-serif text-xl sm:text-2xl font-semibold text-forest-900">Resumen por Categoría</h5></div><select id="summary-category-filter" onchange="renderFinanceHistory()" class="px-3.5 py-2 rounded-xl bg-cream-50 border border-forest-900/20 text-xs font-semibold"><option value="all">Todas</option></select></div><div id="admin-category-summary" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4"></div><div class="grid grid-cols-1 sm:grid-cols-3 gap-4 pt-4 border-t"><div class="p-4 rounded-2xl bg-cream-50 border border-forest-900/10 flex items-center justify-between"><span class="text-xs font-semibold text-forest-700">TOTAL Ingresos:</span><span id="summary-total-income" class="font-serif text-lg font-bold text-emerald-700">$0.00</span></div><div class="p-4 rounded-2xl bg-cream-50 border border-forest-900/10 flex items-center justify-between"><span class="text-xs font-semibold text-forest-700">TOTAL Gastos:</span><span id="summary-total-expense" class="font-serif text-lg font-bold text-terracotta-600">$0.00</span></div><div class="p-4 rounded-2xl bg-cream-50 border border-forest-900/10 flex items-center justify-between"><span class="text-xs font-semibold text-forest-700">BALANCE:</span><span id="summary-net-balance" class="font-serif text-lg font-bold text-forest-900">$0.00</span></div></div></div>
+                    <div class="p-6 sm:p-8 rounded-3xl bg-cream-100 border border-forest-900/10 shadow-soft space-y-5"><div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4 border-b editorial-border pb-4"><div><h5 class="font-serif text-xl sm:text-2xl font-semibold text-forest-900">Historial</h5><p class="text-xs text-forest-700">Incluye comprobantes de empleados.</p></div><div class="flex flex-wrap items-center gap-2.5"><select id="fin-filter-mode" onchange="updateFinanceFilterInput()" class="px-3.5 py-2 rounded-xl bg-cream-50 border border-forest-900/20 text-xs font-semibold"><option value="all">Todos</option><option value="day">Por Día</option><option value="week">Por Semana</option><option value="month">Por Mes</option><option value="year">Por Año</option></select><input type="date" id="fin-filter-day" onchange="renderFinanceHistory()" class="hidden px-3 py-2 rounded-xl bg-cream-50 border border-forest-900/20 text-xs"><input type="week" id="fin-filter-week" onchange="renderFinanceHistory()" class="hidden px-3 py-2 rounded-xl bg-cream-50 border border-forest-900/20 text-xs"><input type="month" id="fin-filter-month" onchange="renderFinanceHistory()" class="hidden px-3 py-2 rounded-xl bg-cream-50 border border-forest-900/20 text-xs"><input type="number" id="fin-filter-year" min="2020" max="2099" placeholder="Año" oninput="renderFinanceHistory()" class="hidden w-28 px-3 py-2 rounded-xl bg-cream-50 border border-forest-900/20 text-xs"><input type="text" id="fin-search-text" oninput="renderFinanceHistory()" placeholder="Buscar..." class="px-3.5 py-2 rounded-xl bg-cream-50 border border-forest-900/20 text-xs w-44 sm:w-52"></div></div><div class="overflow-x-auto rounded-2xl border border-forest-900/10 bg-cream-50"><table class="w-full text-left border-collapse text-xs sm:text-sm"><thead><tr class="bg-forest-900 text-cream-50 text-xs uppercase"><th class="py-3 px-4">Tipo</th><th class="py-3 px-4">Fecha</th><th class="py-3 px-4">Categoría</th><th class="py-3 px-4">Detalle</th><th class="py-3 px-4 text-right">Monto</th><th class="py-3 px-4 text-center">Comprobante</th><th class="py-3 px-4 text-center">Acción</th></tr></thead><tbody id="finance-history-tbody" class="divide-y divide-forest-900/10"></tbody></table></div></div>
+                </div>
+
+                <!-- PERSONAL -->
+                <div id="admin-tab-personal" class="hidden space-y-8">
+                    <div class="p-6 rounded-3xl bg-cream-100 border border-terracotta-400/40 shadow-soft space-y-4"><div class="flex items-center gap-2.5"><div class="p-2 rounded-xl bg-terracotta-500 text-cream-50"><i data-lucide="user-check" class="w-5 h-5"></i></div><div><h5 class="font-serif text-xl font-semibold text-forest-900">Solicitudes Pendientes</h5></div></div><div id="admin-pending-staff-list" class="grid grid-cols-1 md:grid-cols-2 gap-4"></div></div>
+                    <div class="p-6 rounded-3xl bg-cream-100 border border-forest-900/10 shadow-soft"><h5 class="font-serif text-xl font-semibold text-forest-900 mb-4">Agregar Personal</h5><form id="admin-add-staff-form" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 items-end"><div><label class="block text-xs font-semibold uppercase text-forest-800 mb-1">Nombre *</label><input type="text" id="adm-staff-name" required placeholder="Ej. Ana Rivas" class="w-full px-3.5 py-2.5 rounded-xl bg-cream-50 border border-forest-900/15 text-sm"></div><div><label class="block text-xs font-semibold uppercase text-forest-800 mb-1">Puesto *</label><input type="text" id="adm-staff-role" required placeholder="Ej. Coordinadora" class="w-full px-3.5 py-2.5 rounded-xl bg-cream-50 border border-forest-900/15 text-sm"></div><div><label class="block text-xs font-semibold uppercase text-forest-800 mb-1">Contraseña *</label><input type="text" id="adm-staff-pass" required placeholder="Clave" class="w-full px-3.5 py-2.5 rounded-xl bg-cream-50 border border-forest-900/15 text-sm"></div><div><label class="block text-xs font-semibold uppercase text-forest-800 mb-1">Imagen</label><div class="flex gap-2"><label class="px-3 py-2.5 rounded-xl bg-cream-50 border border-forest-900/20 cursor-pointer text-xs font-semibold flex items-center gap-1 shrink-0"><i data-lucide="image-plus" class="w-4 h-4 text-terracotta-500"></i><span>Subir</span><input type="file" accept="image/*" class="hidden" onchange="handleImageFilePreview(this,null,'adm-staff-photo-data')"></label><input type="url" id="adm-staff-url" placeholder="O URL..." oninput="document.getElementById('adm-staff-photo-data').value=this.value" class="w-full px-3 py-2.5 rounded-xl bg-cream-50 border border-forest-900/15 text-xs"></div><input type="hidden" id="adm-staff-photo-data" value=""></div><div class="sm:col-span-2 lg:col-span-4 flex justify-end"><button type="submit" class="px-6 py-3 rounded-full bg-forest-900 hover:bg-forest-800 text-cream-50 font-semibold text-xs sm:text-sm shadow">+ Agregar al Equipo</button></div></form></div>
+                    <div class="space-y-4"><div><h5 class="font-serif text-xl font-semibold text-forest-900">Personal Activo y Categorías Asignadas</h5><p class="text-xs text-forest-700">Marca las categorías que cada empleado puede usar.</p></div><div id="admin-active-staff-grid" class="grid grid-cols-1 md:grid-cols-2 gap-6"></div></div>
+                    <div class="p-6 rounded-3xl bg-cream-100 border border-forest-900/10 shadow-soft space-y-4"><div class="flex items-center gap-2.5"><div class="p-2 rounded-xl bg-gold-400 text-forest-950"><i data-lucide="clipboard-check" class="w-5 h-5"></i></div><div><h5 class="font-serif text-xl font-semibold text-forest-900">Registros de Labores</h5></div></div><div id="admin-task-registrations" class="space-y-3"></div></div>
+                </div>
+
+                <!-- GASTRONOMÍA -->
+                <div id="admin-tab-gastronomia" class="hidden space-y-8">
+                    <div class="p-6 sm:p-8 rounded-3xl bg-cream-100 border border-forest-900/10 shadow-soft space-y-6"><div><h5 class="font-serif text-xl sm:text-2xl font-semibold text-forest-900">Servicios Gastronómicos</h5></div><div id="admin-meals-editor-grid" class="grid grid-cols-1 md:grid-cols-3 gap-6"></div></div>
+                    <div class="p-6 sm:p-8 rounded-3xl bg-cream-100 border border-forest-900/10 shadow-soft space-y-5"><h5 class="font-serif text-xl sm:text-2xl font-semibold text-forest-900">Subir Nuevo Plato</h5><form id="admin-add-dish-form" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 items-end"><div><label class="block text-xs font-semibold uppercase text-forest-800 mb-1">Nombre *</label><input type="text" id="new-dish-name" required placeholder="Ej. Pabellón" class="w-full px-3.5 py-2.5 rounded-xl bg-cream-50 border border-forest-900/15 text-sm"></div><div><label class="block text-xs font-semibold uppercase text-forest-800 mb-1">Categoría *</label><select id="new-dish-cat" class="w-full px-3.5 py-2.5 rounded-xl bg-cream-50 border border-forest-900/15 text-sm"><option>Desayuno</option><option>Almuerzo</option><option>Cena</option><option>Bebidas y Postres</option></select></div><div><label class="block text-xs font-semibold uppercase text-forest-800 mb-1">Precio ($) *</label><input type="number" step="0.01" min="0" id="new-dish-price" required placeholder="12.00" class="w-full px-3.5 py-2.5 rounded-xl bg-cream-50 border border-forest-900/15 text-sm font-semibold"></div><div><label class="block text-xs font-semibold uppercase text-forest-800 mb-1">Foto</label><div class="flex gap-2"><label class="px-3 py-2.5 rounded-xl bg-forest-900 text-cream-50 text-xs font-semibold cursor-pointer shrink-0">Subir<input type="file" accept="image/*" class="hidden" onchange="handleImageFilePreview(this,null,'new-dish-photo')"></label><input type="url" id="new-dish-url" placeholder="O URL..." oninput="document.getElementById('new-dish-photo').value=this.value" class="w-full px-3 py-2.5 rounded-xl bg-cream-50 border border-forest-900/15 text-xs"></div><input type="hidden" id="new-dish-photo" value=""></div><div class="sm:col-span-2 lg:col-span-3"><label class="block text-xs font-semibold uppercase text-forest-800 mb-1">Descripción *</label><input type="text" id="new-dish-desc" required placeholder="Ingredientes..." class="w-full px-3.5 py-2.5 rounded-xl bg-cream-50 border border-forest-900/15 text-sm"></div><div><button type="submit" class="w-full py-2.5 px-5 rounded-full bg-gold-400 hover:bg-gold-300 text-forest-950 font-bold text-xs sm:text-sm shadow">+ Publicar Plato</button></div></form><div class="pt-4 border-t"><h6 class="text-xs font-bold uppercase text-forest-800 mb-3">Platos Publicados</h6><div id="admin-dishes-list" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4"></div></div></div>
+                    <div class="p-6 sm:p-8 rounded-3xl bg-cream-100 border border-forest-900/10 shadow-soft space-y-4"><h5 class="font-serif text-xl font-semibold text-forest-900">Promociones</h5><form id="admin-add-promo-form" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 items-end"><div><label class="block text-xs font-semibold uppercase text-forest-800 mb-1">Descripción *</label><input type="text" id="promo-desc" required placeholder="Ej. 2x1 en desayunos" class="w-full px-3.5 py-2.5 rounded-xl bg-cream-50 border border-forest-900/15 text-sm"></div><div><label class="block text-xs font-semibold uppercase text-forest-800 mb-1">Valor ($) *</label><input type="number" step="0.01" min="0" id="promo-value" required placeholder="0.00" class="w-full px-3.5 py-2.5 rounded-xl bg-cream-50 border border-forest-900/15 text-sm"></div><div><label class="block text-xs font-semibold uppercase text-forest-800 mb-1">Días *</label><input type="text" id="promo-days" required placeholder="Ej. Lunes y Martes" class="w-full px-3.5 py-2.5 rounded-xl bg-cream-50 border border-forest-900/15 text-sm"></div><div><button type="submit" class="w-full py-2.5 px-5 rounded-full bg-gold-400 hover:bg-gold-300 text-forest-950 font-bold text-xs sm:text-sm shadow">+ Agregar</button></div></form><div id="admin-promos-list" class="mt-4 space-y-2"></div></div>
+                    <div class="p-6 sm:p-8 rounded-3xl bg-cream-100 border border-forest-900/10 shadow-soft space-y-4"><h5 class="font-serif text-xl font-semibold text-forest-900">Valor de Entradas</h5><form id="admin-entry-prices-form" class="grid grid-cols-1 sm:grid-cols-3 gap-4 items-end"><div><label class="block text-xs font-semibold uppercase text-forest-800 mb-1">Entrada Adulto ($) *</label><input type="number" step="0.01" min="0" id="admin-entry-adult" required placeholder="5.00" class="w-full px-3.5 py-2.5 rounded-xl bg-cream-50 border border-forest-900/15 text-sm"></div><div><label class="block text-xs font-semibold uppercase text-forest-800 mb-1">Entrada Niño ($) *</label><input type="number" step="0.01" min="0" id="admin-entry-child" required placeholder="3.00" class="w-full px-3.5 py-2.5 rounded-xl bg-cream-50 border border-forest-900/15 text-sm"></div><div><button type="submit" class="w-full py-2.5 px-5 rounded-full bg-forest-900 hover:bg-forest-800 text-cream-50 font-bold text-xs sm:text-sm shadow">Guardar</button></div></form></div>
+                    <div class="p-6 sm:p-8 rounded-3xl bg-cream-100 border border-forest-900/10 shadow-soft space-y-4"><div class="flex items-center justify-between"><h5 class="font-serif text-xl font-semibold text-forest-900">Reservas</h5><button type="button" onclick="renderReservationsAdmin()" class="text-xs font-semibold text-forest-700 underline">Actualizar</button></div><div id="admin-reservations-list" class="space-y-3"></div></div>
+                </div>
+
+                <!-- CONTENIDO (CMS) -->
+                <div id="admin-tab-cms" class="hidden space-y-8">
+                    <div class="p-6 sm:p-8 rounded-3xl bg-cream-100 border border-forest-900/10 shadow-soft space-y-6"><div><h5 class="font-serif text-xl sm:text-2xl font-semibold text-forest-900">WhatsApp para Reservas</h5></div><form id="admin-whatsapp-form" class="flex flex-col sm:flex-row gap-3 items-end"><div class="flex-1"><label class="block text-xs font-semibold uppercase text-forest-800 mb-1">Número *</label><input type="text" id="admin-whatsapp-input" required placeholder="Ej. 584141234567" class="w-full px-4 py-3 rounded-xl bg-cream-50 border border-forest-900/15 text-sm"></div><button type="submit" class="px-6 py-3 rounded-full bg-forest-900 hover:bg-forest-800 text-cream-50 font-semibold text-sm shadow">Guardar</button></form></div>
+                    <div class="p-6 sm:p-8 rounded-3xl bg-cream-100 border border-forest-900/10 shadow-soft space-y-6"><div><h5 class="font-serif text-xl sm:text-2xl font-semibold text-forest-900">Imágenes de Experiencias</h5></div><div id="cms-experiences-manager-grid" class="grid grid-cols-1 md:grid-cols-2 gap-6"></div></div>
+                    <div class="p-6 sm:p-8 rounded-3xl bg-cream-100 border border-forest-900/10 shadow-soft space-y-6"><h5 class="font-serif text-xl sm:text-2xl font-semibold text-forest-900">Portada, Esencia y Galería</h5><div class="grid grid-cols-1 md:grid-cols-2 gap-6"><div class="p-4 rounded-2xl bg-cream-50 border border-forest-900/10 space-y-3"><span class="text-xs font-bold uppercase text-forest-800 block">Portada</span><img id="cms-preview-hero" src="" alt="Hero" class="w-full h-36 object-cover rounded-xl"><div class="flex flex-col sm:flex-row gap-2"><label class="px-3.5 py-2 rounded-xl bg-forest-900 text-cream-50 text-xs font-semibold cursor-pointer text-center hover:bg-forest-800 shrink-0">Cambiar<input type="file" accept="image/*" class="hidden" onchange="replaceMainSectionImage('heroImg',this)"></label><input type="url" placeholder="O URL + Enter..." onkeydown="if(event.key==='Enter'){event.preventDefault();replaceMainSectionImageUrl('heroImg',this.value);}" class="w-full px-3 py-2 rounded-xl bg-cream-100 border border-forest-900/15 text-xs"></div></div><div class="p-4 rounded-2xl bg-cream-50 border border-forest-900/10 space-y-3"><span class="text-xs font-bold uppercase text-forest-800 block">Esencia + Sub-imágenes</span><img id="cms-preview-esencia" src="" alt="Esencia" class="w-full h-36 object-cover rounded-xl"><div class="flex flex-wrap gap-2"><label class="px-3 py-2 rounded-xl bg-forest-900 text-cream-50 text-xs font-semibold cursor-pointer hover:bg-forest-800">Cambiar<input type="file" accept="image/*" class="hidden" onchange="replaceMainSectionImage('esenciaImg',this)"></label><label class="px-3 py-2 rounded-xl bg-terracotta-500 text-cream-50 text-xs font-semibold cursor-pointer hover:bg-terracotta-600">+ Sub-imágenes<input type="file" accept="image/*" multiple class="hidden" onchange="addSubImagesToEsencia(this)"></label></div><div id="cms-esencia-subimages-strip" class="flex flex-wrap gap-2 pt-1"></div></div></div>
+                    <div class="p-5 rounded-2xl bg-cream-50 border border-gold-400/40 space-y-4"><h6 class="font-serif text-lg font-semibold text-forest-900">Subir Nueva Postal</h6><form id="cms-add-gallery-form" class="grid grid-cols-1 sm:grid-cols-3 gap-3 items-end"><div><label class="block text-xs font-semibold text-forest-800 mb-1">Título *</label><input type="text" id="new-gal-title" required placeholder="Ej. Jardín" class="w-full px-3 py-2.5 rounded-xl bg-cream-100 border border-forest-900/15 text-xs"></div><div><label class="block text-xs font-semibold text-forest-800 mb-1">Categoría *</label><input type="text" id="new-gal-cat" required placeholder="Ej. Naturaleza" class="w-full px-3 py-2.5 rounded-xl bg-cream-100 border border-forest-900/15 text-xs"></div><div><label class="block text-xs font-semibold text-forest-800 mb-1">Imagen *</label><div class="flex gap-2"><label class="px-3 py-2.5 rounded-xl bg-forest-900 text-cream-50 text-xs font-semibold cursor-pointer shrink-0">Archivo<input type="file" accept="image/*" class="hidden" onchange="handleImageFilePreview(this,null,'new-gal-src')"></label><input type="url" id="new-gal-url" placeholder="O URL..." oninput="document.getElementById('new-gal-src').value=this.value" class="w-full px-3 py-2.5 rounded-xl bg-cream-100 border border-forest-900/15 text-xs"></div><input type="hidden" id="new-gal-src" value=""></div><div class="sm:col-span-3 flex justify-end"><button type="submit" class="px-5 py-2.5 rounded-full bg-gold-400 hover:bg-gold-300 text-forest-950 font-semibold text-xs">+ Publicar</button></div></form></div><div id="cms-gallery-manager-grid" class="grid grid-cols-1 md:grid-cols-2 gap-6"></div></div>
+                    <div class="p-6 sm:p-8 rounded-3xl bg-cream-100 border border-forest-900/10 shadow-soft space-y-6"><div><h5 class="font-serif text-xl sm:text-2xl font-semibold text-forest-900">Videos</h5></div><form id="cms-add-video-form" class="grid grid-cols-1 sm:grid-cols-3 gap-4 items-end p-5 rounded-2xl bg-cream-50 border border-forest-900/10"><div><label class="block text-xs font-semibold text-forest-800 mb-1">Título *</label><input type="text" id="new-vid-title" required placeholder="Ej. Paseo" class="w-full px-3.5 py-2.5 rounded-xl bg-cream-100 border border-forest-900/15 text-xs"></div><div><label class="block text-xs font-semibold text-forest-800 mb-1">Descripción</label><input type="text" id="new-vid-desc" placeholder="Ej. Vista" class="w-full px-3.5 py-2.5 rounded-xl bg-cream-100 border border-forest-900/15 text-xs"></div><div><label class="block text-xs font-semibold text-forest-800 mb-1">Archivo o URL *</label><div class="flex gap-2"><label class="px-3 py-2.5 rounded-xl bg-terracotta-500 text-cream-50 text-xs font-semibold cursor-pointer shrink-0 hover:bg-terracotta-600">Subir<input type="file" accept="video/*" class="hidden" onchange="handleVideoFileSelect(this)"></label><input type="url" id="new-vid-url" placeholder="O URL..." oninput="document.getElementById('new-vid-src').value=this.value;document.getElementById('new-vid-type').value='url';" class="w-full px-3 py-2.5 rounded-xl bg-cream-100 border border-forest-900/15 text-xs"></div><input type="hidden" id="new-vid-src" value=""><input type="hidden" id="new-vid-type" value="url"></div><div class="sm:col-span-3 flex items-center justify-between"><span id="vid-upload-status" class="text-xs text-forest-700 font-medium"></span><button type="submit" class="px-6 py-2.5 rounded-full bg-forest-900 hover:bg-forest-800 text-cream-50 font-semibold text-xs shadow">+ Publicar</button></div></form><div id="cms-videos-manager-list" class="grid grid-cols-1 md:grid-cols-2 gap-4"></div></div>
+                    <div class="p-6 sm:p-8 rounded-3xl bg-cream-100 border border-forest-900/10 shadow-soft space-y-5"><div class="flex items-center justify-between border-b editorial-border pb-4"><h5 class="font-serif text-xl sm:text-2xl font-semibold text-forest-900">Editar Textos</h5><button type="button" onclick="resetCmsDefaults()" class="px-3.5 py-2 rounded-full bg-cream-200 hover:bg-terracotta-500 hover:text-cream-50 text-xs font-semibold">Restaurar</button></div><form id="cms-texts-form" class="grid grid-cols-1 md:grid-cols-2 gap-4"><div><label class="block text-xs font-semibold uppercase text-forest-800 mb-1">Kicker</label><input type="text" id="edit-hero-kicker" class="w-full px-3.5 py-2.5 rounded-xl bg-cream-50 border border-forest-900/15 text-sm"></div><div><label class="block text-xs font-semibold uppercase text-forest-800 mb-1">Título Principal</label><input type="text" id="edit-hero-title" class="w-full px-3.5 py-2.5 rounded-xl bg-cream-50 border border-forest-900/15 text-sm"></div><div class="md:col-span-2"><label class="block text-xs font-semibold uppercase text-forest-800 mb-1">Subtítulo</label><textarea id="edit-hero-subtitle" rows="2" class="w-full px-3.5 py-2.5 rounded-xl bg-cream-50 border border-forest-900/15 text-sm"></textarea></div><div class="md:col-span-2"><label class="block text-xs font-semibold uppercase text-forest-800 mb-1">Título Esencia</label><input type="text" id="edit-esencia-title" class="w-full px-3.5 py-2.5 rounded-xl bg-cream-50 border border-forest-900/15 text-sm"></div><div class="md:col-span-2"><label class="block text-xs font-semibold uppercase text-forest-800 mb-1">Párrafo 1</label><textarea id="edit-esencia-p1" rows="3" class="w-full px-3.5 py-2.5 rounded-xl bg-cream-50 border border-forest-900/15 text-sm"></textarea></div><div class="md:col-span-2"><label class="block text-xs font-semibold uppercase text-forest-800 mb-1">Párrafo 2</label><textarea id="edit-esencia-p2" rows="2" class="w-full px-3.5 py-2.5 rounded-xl bg-cream-50 border border-forest-900/15 text-sm"></textarea></div><div><label class="block text-xs font-semibold uppercase text-forest-800 mb-1">Teléfono</label><input type="text" id="edit-phone" class="w-full px-3.5 py-2.5 rounded-xl bg-cream-50 border border-forest-900/15 text-sm"></div><div><label class="block text-xs font-semibold uppercase text-forest-800 mb-1">Dirección</label><input type="text" id="edit-address" class="w-full px-3.5 py-2.5 rounded-xl bg-cream-50 border border-forest-900/15 text-sm"></div><div class="md:col-span-2 flex justify-end pt-2"><button type="submit" class="px-6 py-3 rounded-full bg-forest-900 hover:bg-forest-800 text-cream-50 font-semibold text-sm shadow">Guardar Textos</button></div></form></div>
+                </div>
+
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- LIGHTBOX -->
+<div id="album-lightbox-modal" role="dialog" aria-modal="true" class="fixed inset-0 z-50 hidden bg-forest-950/95 backdrop-blur-xl flex items-center justify-center p-4 sm:p-8">
+    <button type="button" onclick="closeAlbumModal()" class="absolute top-5 right-5 z-50 p-3 rounded-full bg-cream-50/15 hover:bg-gold-400 text-cream-50"><i data-lucide="x" class="w-6 h-6"></i></button>
+    <button type="button" onclick="changeAlbumSlide(-1)" class="absolute left-3 sm:left-8 z-50 p-3 rounded-full bg-cream-50/15 hover:bg-gold-400 text-cream-50"><i data-lucide="chevron-left" class="w-6 h-6"></i></button>
+    <div class="max-w-5xl w-full flex flex-col items-center"><div class="relative w-full max-h-[65vh] flex items-center justify-center overflow-hidden rounded-2xl shadow-2xl"><img id="album-main-img" src="" alt="" class="max-h-[65vh] w-auto object-contain rounded-2xl"></div><div class="mt-4 text-center text-cream-50 max-w-xl"><span id="album-category" class="text-xs uppercase tracking-[0.25em] text-gold-300 block mb-1"></span><h4 id="album-title" class="font-serif text-xl sm:text-2xl font-medium"></h4><p id="album-desc" class="text-xs sm:text-sm text-cream-200/80 mt-1"></p></div><div id="album-thumbnails-strip" class="mt-4 flex items-center justify-center gap-2.5 flex-wrap max-w-2xl"></div></div>
+    <button type="button" onclick="changeAlbumSlide(1)" class="absolute right-3 sm:right-8 z-50 p-3 rounded-full bg-cream-50/15 hover:bg-gold-400 text-cream-50"><i data-lucide="chevron-right" class="w-6 h-6"></i></button>
+</div>
+
+<!-- MODAL COMPROBANTE -->
+<div id="receipt-modal" class="fixed inset-0 z-[80] hidden bg-forest-950/95 backdrop-blur-xl flex items-center justify-center p-4">
+    <button type="button" onclick="document.getElementById('receipt-modal').classList.add('hidden')" class="absolute top-5 right-5 p-3 rounded-full bg-cream-50/15 hover:bg-gold-400 text-cream-50"><i data-lucide="x" class="w-6 h-6"></i></button>
+    <img id="receipt-modal-img" src="" alt="Comprobante" class="max-h-[85vh] max-w-[90vw] rounded-2xl shadow-2xl">
+</div>
+
+<!-- TOAST -->
+<div id="toast-notification" class="fixed bottom-6 right-6 z-[60] hidden items-center gap-3 px-5 py-3.5 rounded-2xl bg-forest-900 text-cream-50 border border-gold-400/40 shadow-2xl text-sm"><i data-lucide="check-circle" class="w-4 h-4 text-gold-400 shrink-0"></i><span id="toast-message">Guardado correctamente</span></div>
+
+<script>
+/* ================================================================
+   VARIABLES GLOBALES
+================================================================ */
+let financeRecords = [];
+let staffMembers = [];
+let cmsContent = null;
+let gastronomyData = null;
+let videosList = [];
+let reservationsList = [];
+let appSettings = null;
+let taskImages = [];
+let financeCategories = ['Piscinas','Restaurante','Eventos','Licores'];
+
+let isAdminAuthenticated = false;
+let activeStaffSessionId = null;
+let selectedReservationDishes = {};
+let currentReservationCategory = 'Desayuno';
+let albumImages = [];
+let albumIndex = 0;
+let selectedMealTab = 'desayuno';
+let inlineEditMode = false;
+let cloudReady = false;
+let firebaseModules = null;
+let firebaseDocRef = null;
+let firebaseStorage = null;
+let isSyncing = false;
+let syncQueue = Promise.resolve();
+let uploadInProgress = 0;
+
+const DEFAULT_CMS = {
+    heroKicker: 'Hacienda Paya · Turmero, Estado Aragua',
+    heroTitle: 'Hacienda Rincón Grande',
+    heroSubtitle: 'Un santuario de naturaleza exuberante, recreación familiar y encanto campestre venezolano donde el tiempo se detiene para celebrar la vida al aire libre.',
+    heroImg: 'https://images.unsplash.com/photo-1587061949409-02df41d5e562?auto=format&fit=crop&w=2000&q=85',
+    esenciaTitle: 'Un refugio campestre donde la familia y la naturaleza se encuentran',
+    esenciaP1: 'Ubicada en el corazón verde de Hacienda Paya, Turmero, Hacienda Rincón Grande nace con el propósito de ofrecer un respiro auténtico lejos del ritmo acelerado de la ciudad.',
+    esenciaP2: 'Ya sea para disfrutar de un domingo soleado en familia, compartir una tarde inolvidable entre amigos o celebrar momentos significativos al aire libre.',
+    esenciaImg: 'https://images.unsplash.com/photo-1596394516093-501ba68a0ba6?auto=format&fit=crop&w=1200&q=85',
+    esenciaSubImages: ['https://images.unsplash.com/photo-1585320806297-9794b3e4eeae?auto=format&fit=crop&w=1000&q=80'],
+    phone: '0212-4901709',
+    address: '6GRR+538 Hacienda Paya, Turmero 2115, Aragua, Venezuela',
+    experienciasTitle: 'Escenarios creados para disfrutar sin prisa',
+    experienciasDesc: 'Haz clic en "Ver" en cada espacio para explorar su galería completa y sub-imágenes detalladas.',
+    gastronomiaTitle: 'Nuestra Gastronomía',
+    gastronomiaDesc: 'Disfruta de la auténtica cocina campestre venezolana. Haz clic en cada servicio para descubrir los platos disponibles.',
+    galeriaTitle: 'Atmósfera Natural y Campestre',
+    galeriaDesc: 'Explora la luz, los jardines y la calidez arquitectónica. Selecciona "Ver" en cualquier postal para abrir su álbum y sub-imágenes.',
+    videosTitle: 'Vive la Hacienda en Movimiento',
+    videosDesc: 'Disfruta de los momentos, eventos y recorridos publicados por Hacienda Rincón Grande.',
+    ubicacionTitle: 'Te esperamos en Hacienda Paya',
+    ubicacionDesc: 'Planifica tu próxima visita, elige los platos que deseas degustar y comunícate directamente con nuestro equipo.',
+    cartaImg: 'https://images.unsplash.com/photo-1504674900247-0877df9cc836?auto=format&fit=crop&w=1200&q=80',
+    experiences: [
+        { id:'exp-1', badge:'Convivencia', icon:'heart-handshake', title:'Recreación Familiar y Amigos', desc:'Espacios abiertos y seguros ideales para pasadías, juegos al aire libre, risas compartidas y encuentros memorables entre seres queridos.', footerTag:'Ambiente acogedor', src:'https://images.unsplash.com/photo-1511895426328-dc8714191300?auto=format&fit=crop&w=800&q=80', subImages:['https://images.unsplash.com/photo-1529156069898-49953e39b3ac?auto=format&fit=crop&w=1000&q=80'] },
+        { id:'exp-2', badge:'Botánica', icon:'leaf', title:'Áreas Verdes y Naturaleza', desc:'Extensas praderas, sombra natural de árboles tropicales y aire puro que invitan a desconectar y respirar la serenidad del valle de Turmero.', footerTag:'Entorno natural puro', src:'https://images.unsplash.com/photo-1501854140801-50d01698950b?auto=format&fit=crop&w=800&q=80', subImages:['https://images.unsplash.com/photo-1441974231531-c6227db76b6e?auto=format&fit=crop&w=1000&q=80'] },
+        { id:'exp-3', badge:'Celebraciones', icon:'party-popper', title:'Eventos al Aire Libre', desc:'El escenario campestre perfecto para reuniones especiales, aniversarios, cumpleaños y encuentros corporativos con encanto rústico y distinción.', footerTag:'Versatilidad campestre', src:'https://images.unsplash.com/photo-1519225421980-715cb0215aed?auto=format&fit=crop&w=800&q=80', subImages:['https://images.unsplash.com/photo-1464366400600-7168b8af9bc3?auto=format&fit=crop&w=1000&q=80'] },
+        { id:'exp-4', badge:'100% Accesible', icon:'accessibility', title:'Comodidad y Accesibilidad', desc:'Comprometidos con la inclusión: contamos con entrada principal y estacionamiento accesibles para personas en silla de ruedas.', footerTag:'Para toda la familia', src:'https://images.unsplash.com/photo-1600585154340-be6161a56a0c?auto=format&fit=crop&w=800&q=80', subImages:[] }
+    ],
+    gallery: [
+        { id:'gal-1', src:'https://images.unsplash.com/photo-1564013799919-ab600027ffc6?auto=format&fit=crop&w=1200&q=85', category:'Arquitectura & Jardín', title:'Corredores de Encuentro Campestre', desc:'Amplias galerías y áreas sociales rodeadas de vegetación tropical en Hacienda Paya, Turmero.', subImages:['https://images.unsplash.com/photo-1596394516093-501ba68a0ba6?auto=format&fit=crop&w=1000&q=80'] },
+        { id:'gal-2', src:'https://images.unsplash.com/photo-1585320806297-9794b3e4eeae?auto=format&fit=crop&w=800&q=80', category:'Botánica Tropical', title:'Senderos Botánicos', desc:'Caminerías cuidadas para pasear en familia y disfrutar de la frescura del entorno aragüeño.', subImages:[] },
+        { id:'gal-3', src:'https://images.unsplash.com/photo-1464366400600-7168b8af9bc3?auto=format&fit=crop&w=800&q=80', category:'Celebraciones', title:'Celebraciones al Aire Libre', desc:'Ambientes versátiles bajo los árboles ideales para reuniones familiares y eventos especiales.', subImages:[] },
+        { id:'gal-4', src:'https://images.unsplash.com/photo-1500382017468-9049fed747ef?auto=format&fit=crop&w=1000&q=80', category:'Paisaje Aragüeño', title:'Horizontes Verdes de Hacienda Paya', desc:'Atardeceres cálidos y praderas abiertas que invitan al descanso y la desconexión.', subImages:[] }
+    ]
+};
+
+const DEFAULT_GASTRONOMY = {
+    meals: {
+        desayuno: { key:'desayuno', title:'Desayuno Campestre', schedule:'8:00 AM – 11:00 AM', available:true, image:'https://images.unsplash.com/photo-1533089860892-a7c6f0a88666?auto=format&fit=crop&w=900&q=80', review:'Comienza la mañana con arepas recién asadas, queso telita fresco de la región, perico criollo, caraotas refritas y café recién colado rodeado del canto de las aves.' },
+        almuerzo: { key:'almuerzo', title:'Almuerzo Criollo', schedule:'12:00 PM – 4:00 PM', available:true, image:'https://images.unsplash.com/photo-1555939594-58d7cb561ad1?auto=format&fit=crop&w=900&q=80', review:'Nuestra especialidad del mediodía: carnes en vara, cachapas con queso de mano, pabellón tradicional y sopas campestres preparadas a leña con sazón familiar.' },
+        cena: { key:'cena', title:'Cena Bajo las Estrellas', schedule:'6:00 PM – 9:30 PM', available:true, image:'https://images.unsplash.com/photo-1414235077428-338989a2e8c0?auto=format&fit=crop&w=900&q=80', review:'Veladas acogedoras con parrillas seleccionadas, arepitas dulces con nata, bebidas artesanales y el clima fresco nocturno de Hacienda Paya.' }
+    },
+    dishes: [
+        { id:'dish-1', name:'Desayuno Criollo Completo', category:'Desayuno', price:8.50, available:true, image:'https://images.unsplash.com/photo-1525351484163-7529414342d8?auto=format&fit=crop&w=800&q=80', desc:'Dos arepas asadas, carne mechada, caraotas negras, queso blanco fresco, nata criolla y café con leche.' },
+        { id:'dish-2', name:'Cachapa con Queso de Mano y Cochino', category:'Almuerzo', price:12.00, available:true, image:'https://images.unsplash.com/photo-1544025162-d76694265947?auto=format&fit=crop&w=800&q=80', desc:'Cachapa de maíz tierno dulce acompañada de generoso queso de mano artesanal y cochino frito crujiente.' },
+        { id:'dish-3', name:'Parrilla Familiar Rincón Grande', category:'Cena', price:22.00, available:true, image:'https://images.unsplash.com/photo-1558030006-450675393462?auto=format&fit=crop&w=800&q=80', desc:'Corte de punta trasera, chorizo artesanal, pollo a la brasa, yuca sancochada, guasacaca de la casa y ensalada.' },
+        { id:'dish-4', name:'Papelón con Limón y Hierbabuena', category:'Bebidas y Postres', price:3.50, available:true, image:'https://images.unsplash.com/photo-1513558161293-cdaf765ed2fd?auto=format&fit=crop&w=800&q=80', desc:'Jarra refrescante de papelón orgánico con limón criollo recién exprimido y hojas frescas de nuestro huerto.' }
+    ]
+};
+
+const DEFAULT_STAFF = [
+    { id:'staff-1', name:'José Gregorio Pérez', role:'Encargado de Áreas Verdes y Campo', photo:'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?auto=format&fit=crop&w=400&q=80', password:'123', status:'approved', tasks:[{id:'t-101',text:'Supervisar riego y poda de jardines principales',done:true},{id:'t-102',text:'Acondicionar estacionamiento accesible para el fin de semana',done:false}], completedTasks:[], assignedCategories:['Restaurante'] },
+    { id:'staff-2', name:'Mariana Villalobos', role:'Coordinadora de Gastronomía y Atención', photo:'https://images.unsplash.com/photo-1573496359142-b8d87734a5a2?auto=format&fit=crop&w=400&q=80', password:'123', status:'approved', tasks:[{id:'t-201',text:'Verificar inventario de cocina para desayunos y almuerzos',done:false}], completedTasks:[], assignedCategories:['Restaurante','Eventos'] }
+];
+
+const DEFAULT_VIDEOS = [
+    { id:'vid-1', title:'Atardecer y Naturaleza en Hacienda Rincón Grande', desc:'Recorrido por las áreas verdes y espacios familiares en Hacienda Paya, Turmero.', type:'url', src:'https://assets.mixkit.co/videos/preview/mixkit-aerial-view-of-a-green-forest-and-a-river-41521-large.mp4' }
+];
+
+const DEFAULT_SETTINGS = {
+    entryAdultPrice: 5.00,
+    entryChildPrice: 3.00,
+    adminWhatsApp: '584141234567',
+    promos: [ { id:'promo-1', desc:'2x1 en desayunos', value:0, days:'Lunes y Martes' } ]
+};
+
+cmsContent = JSON.parse(JSON.stringify(DEFAULT_CMS));
+gastronomyData = JSON.parse(JSON.stringify(DEFAULT_GASTRONOMY));
+staffMembers = JSON.parse(JSON.stringify(DEFAULT_STAFF));
+videosList = JSON.parse(JSON.stringify(DEFAULT_VIDEOS));
+reservationsList = [];
+financeRecords = [];
+appSettings = JSON.parse(JSON.stringify(DEFAULT_SETTINGS));
+taskImages = [];
+
+/* ================================================================
+   UTILIDADES
+================================================================ */
+function showToast(msg, isError) {
+    const toast = document.getElementById('toast-notification');
+    if (!toast) return;
+    document.getElementById('toast-message').textContent = msg;
+    toast.classList.remove('hidden'); toast.classList.add('flex');
+    if (isError) { toast.classList.add('bg-red-900'); toast.classList.remove('bg-forest-900'); }
+    else { toast.classList.add('bg-forest-900'); toast.classList.remove('bg-red-900'); }
+    setTimeout(() => { toast.classList.add('hidden'); toast.classList.remove('flex'); }, 4500);
+}
+
+function showUploadProgress(text) {
+    const el = document.getElementById('upload-progress'); const txt = document.getElementById('upload-progress-text');
+    if (!el || !txt) return;
+    if (text) { txt.textContent = text; el.classList.add('active'); }
+    else { el.classList.remove('active'); }
+}
+
+function compressImage(file, maxSize = 1200, quality = 0.8) {
+    return new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = (e) => {
+            const img = new Image();
+            img.onload = () => {
+                let { width, height } = img;
+                if (width > maxSize || height > maxSize) {
+                    if (width > height) { height = Math.round((height * maxSize) / width); width = maxSize; }
+                    else { width = Math.round((width * maxSize) / height); height = maxSize; }
+                }
+                const canvas = document.createElement('canvas');
+                canvas.width = width; canvas.height = height;
+                const ctx = canvas.getContext('2d');
+                ctx.drawImage(img, 0, 0, width, height);
+                canvas.toBlob(blob => resolve(blob), 'image/jpeg', quality);
+            };
+            img.onerror = reject;
+            img.src = e.target.result;
+        };
+        reader.onerror = reject;
+        reader.readAsDataURL(file);
+    });
+}
+
+function getISOWeek(dateStr) {
+    const d = new Date(dateStr + 'T12:00:00');
+    const date = new Date(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()));
+    const dayNum = date.getUTCDay() || 7;
+    date.setUTCDate(date.getUTCDate() + 4 - dayNum);
+    const yearStart = new Date(Date.UTC(date.getUTCFullYear(), 0, 1));
+    const weekNo = Math.ceil((((date - yearStart) / 86400000) + 1) / 7);
+    return `${date.getUTCFullYear()}-W${String(weekNo).padStart(2, '0')}`;
+}
+
+function setCloudStatus(state, text) {
+    const el = document.getElementById('cloud-status'); const txt = document.getElementById('cloud-status-text');
+    if (!el || !txt) return;
+    el.className = 'cloud-status ' + state; txt.textContent = text;
+}
+
+/* ================================================================
+   FIREBASE CONFIG (NUEVA SDK: hacienda-rincon-6fb72)
+================================================================ */
+const firebaseConfig = {
+  apiKey: "AIzaSyBDwN9XKtn-JNQunlNjOGGUc74pIXcmhs4",
+  authDomain: "hacienda-rincon-6fb72.firebaseapp.com",
+  databaseURL: "https://hacienda-rincon-6fb72-default-rtdb.firebaseio.com",
+  projectId: "hacienda-rincon-6fb72",
+  storageBucket: "hacienda-rincon-6fb72.firebasestorage.app",
+  messagingSenderId: "450782317265",
+  appId: "1:450782317265:web:7bcfbff4958446047d93f0",
+  measurementId: "G-0EY7930X7F"
+};
+
+/* ================================================================
+   SUBIR IMAGEN/VIDEO A FIREBASE STORAGE (NO base64 en Firestore)
+================================================================ */
+async function uploadToStorage(file, folder = 'images') {
+    if (!firebaseStorage) throw new Error('Firebase Storage no inicializado');
+    const storageMod = await import("https://www.gstatic.com/firebasejs/10.12.0/firebase-storage.js");
+    const timestamp = Date.now();
+    const safeName = file.name.replace(/[^a-zA-Z0-9.-]/g, '_');
+    const path = `${folder}/${timestamp}_${safeName}`;
+    const storageRef = storageMod.ref(firebaseStorage, path);
+    uploadInProgress++;
+    showUploadProgress(`Subiendo ${folder}... (${uploadInProgress})`);
+    try {
+        const snapshot = await storageMod.uploadBytes(storageRef, file);
+        const url = await storageMod.getDownloadURL(snapshot.ref);
+        console.log('[HRG] ✅ Subido a Storage:', url);
+        return url;
+    } finally {
+        uploadInProgress--;
+        if (uploadInProgress <= 0) { uploadInProgress = 0; showUploadProgress(null); }
+        else { showUploadProgress(`Subiendo ${folder}... (${uploadInProgress})`); }
+    }
+}
+
+async function fileToImageURL(file) {
+    // Comprime, sube a Storage y devuelve URL pública
+    if (!file.type || !file.type.startsWith('image/')) {
+        return await uploadToStorage(file, 'files');
+    }
+    const compressedBlob = await compressImage(file);
+    const compressedFile = new File([compressedBlob], file.name.replace(/\.[^.]+$/, '.jpg'), { type: 'image/jpeg' });
+    return await uploadToStorage(compressedFile, 'images');
+}
+
+/* ================================================================
+   FIRESTORE: GUARDAR ESTADO (solo URLs, documento pequeño)
+================================================================ */
+function collectState() {
+    return {
+        cmsContent, gastronomyData, staffMembers, videosList,
+        reservationsList, financeRecords, appSettings, taskImages,
+        financeCategories, updatedAt: new Date().toISOString()
+    };
+}
+function applyState(state) {
+    if (!state) return;
+    if (state.cmsContent) cmsContent = state.cmsContent;
+    if (state.gastronomyData) gastronomyData = state.gastronomyData;
+    if (state.staffMembers) staffMembers = state.staffMembers;
+    if (state.videosList) videosList = state.videosList;
+    if (state.reservationsList) reservationsList = state.reservationsList;
+    if (state.financeRecords) financeRecords = state.financeRecords;
+    if (state.appSettings) appSettings = state.appSettings;
+    if (state.taskImages) taskImages = state.taskImages;
+    if (state.financeCategories) financeCategories = state.financeCategories;
+}
+
+async function pushToCloud(silent) {
+    syncQueue = syncQueue.then(async () => {
+        if (!cloudReady || !firebaseModules || !firebaseDocRef) {
+            await new Promise(r => setTimeout(r, 2000));
+            if (!cloudReady || !firebaseModules || !firebaseDocRef) {
+                if (!silent) showToast('❌ Sin conexión a la nube. Revisa tu internet.', true);
+                setCloudStatus('cloud-offline', '❌ Sin conexión');
+                return;
+            }
+        }
+        try {
+            isSyncing = true;
+            setCloudStatus('cloud-syncing', '☁️ Guardando...');
+            console.log('[HRG] Guardando estado (URLs, no base64) en Firestore...');
+            const state = collectState();
+            await firebaseModules.setDoc(firebaseDocRef, state, { merge: true });
+            isSyncing = false;
+            setCloudStatus('cloud-online', '✅ Sincronizado en la nube');
+            console.log('[HRG] ✅ Guardado exitoso');
+            if (!silent) showToast('✅ Guardado en la nube');
+        } catch (e) {
+            isSyncing = false;
+            console.error('[HRG] ❌ Error guardando:', e);
+            let errMsg = 'Error: ' + (e.code || e.message);
+            if (e.code === 'resource-exhausted') errMsg = 'Documento muy grande. Sube menos imágenes a la vez.';
+            else if (e.code === 'permission-denied') errMsg = 'Reglas de Firestore bloquean escritura.';
+            else if (e.code === 'unavailable') errMsg = 'Sin conexión. Reintentando...';
+            setCloudStatus('cloud-offline', '❌ ' + errMsg);
+            if (!silent) showToast('❌ ' + errMsg, true);
+            if (e.code === 'unavailable') setTimeout(() => pushToCloud(true), 5000);
+        }
+    });
+    return syncQueue;
+}
+
+async function forceCloudSync() {
+    if (!firebaseModules || !firebaseDocRef) { showToast('Firebase no disponible. Recarga la página.', true); return; }
+    showToast('Forzando sincronización...');
+    await pushToCloud();
+}
+
+/* ================================================================
+   INICIALIZAR FIREBASE + STORAGE + LISTENER
+================================================================ */
+async function initFirebase() {
+    setCloudStatus('cloud-syncing', 'Conectando a la nube...');
+    console.log('[HRG] Iniciando Firebase proyecto: hacienda-rincon-6fb72');
+    try {
+        const appMod = await import("https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js");
+        const fsMod = await import("https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js");
+        const storageMod = await import("https://www.gstatic.com/firebasejs/10.12.0/firebase-storage.js");
+        console.log('[HRG] SDK Firebase cargado (App, Firestore, Storage)');
+        const app = appMod.initializeApp(firebaseConfig);
+        const db = fsMod.getFirestore(app);
+        const storage = storageMod.getStorage(app);
+        firebaseStorage = storage;
+        firebaseDocRef = fsMod.doc(db, 'hacienda', 'estado');
+        firebaseModules = fsMod;
+        cloudReady = true;
+        console.log('[HRG] Firestore + Storage inicializados');
+        try {
+            console.log('[HRG] Leyendo documento hacienda/estado...');
+            const snap = await fsMod.getDoc(firebaseDocRef);
+            if (snap.exists()) {
+                console.log('[HRG] ✅ Documento encontrado');
+                applyState(snap.data());
+                setCloudStatus('cloud-online', '✅ Sincronizado en la nube');
+            } else {
+                console.log('[HRG] Documento no existe. Creando con valores por defecto...');
+                await fsMod.setDoc(firebaseDocRef, collectState(), { merge: true });
+                setCloudStatus('cloud-online', '✅ Datos iniciales creados');
+            }
+            renderAllPublic(); renderAdminPanelAll();
+        } catch (e) {
+            console.error('[HRG] ❌ Error leyendo:', e);
+            let msg = 'Error leyendo datos';
+            if (e.code === 'permission-denied') msg = 'Firestore bloquea lectura. Abre las reglas.';
+            setCloudStatus('cloud-offline', '❌ ' + msg);
+            showToast('❌ ' + msg, true);
+        }
+        // Listener: detecta cambios de OTROS usuarios y re-renderiza
+        fsMod.onSnapshot(firebaseDocRef, (snapshot) => {
+            if (snapshot.exists() && !isSyncing) {
+                console.log('[HRG] 🔄 Cambio remoto detectado. Re-renderizando...');
+                applyState(snapshot.data());
+                renderAllPublic(); renderAdminPanelAll();
+                setCloudStatus('cloud-online', '✅ Sincronizado en la nube');
+            }
+        }, (error) => {
+            console.error('[HRG] ❌ Listener error:', error);
+            setCloudStatus('cloud-offline', '❌ Error de conexión');
+        });
+        console.log('[HRG] Listener activo');
+    } catch (e) {
+        console.error('[HRG] ❌ Error inicializando Firebase:', e);
+        setCloudStatus('cloud-offline', '❌ Firebase no disponible');
+        showToast('No se pudo conectar a Firebase. Revisa tu conexión y las reglas de Storage.', true);
+    }
+}
+
+/* ================================================================
+   RENDERIZADO PÚBLICO
+================================================================ */
+function renderCMSContent() {
+    if (!cmsContent) return;
+    const set = (id, val) => { const e = document.getElementById(id); if (e) e.textContent = val; };
+    const setSrc = (id, val) => { const e = document.getElementById(id); if (e) e.src = val; };
+    setSrc('cms-hero-img', cmsContent.heroImg); set('cms-hero-kicker', cmsContent.heroKicker); set('cms-hero-title', cmsContent.heroTitle); set('cms-hero-subtitle', cmsContent.heroSubtitle);
+    setSrc('cms-esencia-img', cmsContent.esenciaImg); set('cms-esencia-title', cmsContent.esenciaTitle); set('cms-esencia-p1', cmsContent.esenciaP1); set('cms-esencia-p2', cmsContent.esenciaP2);
+    set('cms-address-text', cmsContent.address); set('cms-phone-link', cmsContent.phone); const pl = document.getElementById('cms-phone-link'); if (pl) pl.href = 'tel:' + cmsContent.phone.replace(/-/g,'');
+    set('cms-footer-address', cmsContent.address); set('cms-footer-phone', cmsContent.phone); const fp = document.getElementById('cms-footer-phone'); if (fp) fp.href = 'tel:' + cmsContent.phone.replace(/-/g,'');
+    const et = document.querySelector('[data-key="experienciasTitle"]'); if (et) et.textContent = cmsContent.experienciasTitle;
+    const ed = document.querySelector('[data-key="experienciasDesc"]'); if (ed) ed.textContent = cmsContent.experienciasDesc;
+    const gt = document.querySelector('[data-key="galeriaTitle"]'); if (gt) gt.textContent = cmsContent.galeriaTitle;
+    const gd = document.querySelector('[data-key="galeriaDesc"]'); if (gd) gd.textContent = cmsContent.galeriaDesc;
+    const vt = document.querySelector('[data-key="videosTitle"]'); if (vt) vt.textContent = cmsContent.videosTitle;
+    const vd = document.querySelector('[data-key="videosDesc"]'); if (vd) vd.textContent = cmsContent.videosDesc;
+    const gat = document.querySelector('[data-key="gastronomiaTitle"]'); if (gat) gat.textContent = cmsContent.gastronomiaTitle;
+    const gad = document.querySelector('[data-key="gastronomiaDesc"]'); if (gad) gad.textContent = cmsContent.gastronomiaDesc;
+    const ut = document.querySelector('[data-key="ubicacionTitle"]'); if (ut) ut.textContent = cmsContent.ubicacionTitle;
+    const ud = document.querySelector('[data-key="ubicacionDesc"]'); if (ud) ud.textContent = cmsContent.ubicacionDesc;
+    const ch = document.getElementById('cms-preview-hero'); if (ch) ch.src = cmsContent.heroImg;
+    const ce = document.getElementById('cms-preview-esencia'); if (ce) ce.src = cmsContent.esenciaImg;
+}
+
+function renderPublicExperiences() {
+    if (!cmsContent) return;
+    const grid = document.getElementById('public-experiences-grid'); if (!grid) return;
+    grid.innerHTML = cmsContent.experiences.map(exp => `<div class="relative group rounded-3xl overflow-hidden bg-forest-800 border border-cream-50/10 shadow-editorial"><div class="aspect-[4/3] img-zoom-container relative"><img src="${exp.src}" alt="${exp.title}" class="w-full h-full object-cover" onerror="this.onerror=null;this.src='https://placehold.co/600x400/2A4E40/F9F6F0?text=${encodeURIComponent(exp.title)}';"><button type="button" class="admin-edit-img-btn absolute top-2 right-2 px-2 py-1 rounded-full bg-gold-400 text-forest-950 text-[10px] font-bold shadow" onclick="changeExperienceImage('${exp.id}')">📷</button></div><div class="p-5"><span class="text-[10px] uppercase tracking-widest text-gold-300 font-semibold">${exp.badge}</span><h3 class="font-serif text-xl font-semibold mt-1 mb-2">${exp.title}</h3><p class="text-xs text-cream-200/80 leading-relaxed">${exp.desc}</p><div class="mt-4 flex items-center justify-between"><span class="text-[11px] text-gold-300/80">${exp.footerTag}</span><div class="flex gap-1.5"><button onclick="openAlbumModal('experience','${exp.id}')" class="px-3 py-1.5 rounded-full bg-gold-400/20 text-gold-300 text-[11px] font-semibold hover:bg-gold-400 hover:text-forest-950">Ver</button><button class="admin-add-btn px-2 py-1.5 rounded-full bg-gold-400 text-forest-950 text-[10px] font-bold" onclick="addSubImageInline('exp-${exp.id}')">+ Sub</button><button class="admin-del-btn px-2 py-1.5 rounded-full bg-red-500 text-cream-50 text-[10px] font-bold" onclick="deleteExperienceInline('${exp.id}')">×</button></div></div></div></div>`).join('');
+}
+
+function renderPublicGallery() {
+    if (!cmsContent) return;
+    const grid = document.getElementById('public-gallery-grid'); if (!grid) return;
+    grid.innerHTML = cmsContent.gallery.map(item => `<div class="relative group rounded-2xl overflow-hidden bg-forest-200 border border-forest-900/10 shadow-soft"><div class="aspect-[4/3] img-zoom-container relative"><img src="${item.src}" alt="${item.title}" class="w-full h-full object-cover" onerror="this.onerror=null;this.src='https://placehold.co/600x400/2A4E40/F9F6F0?text=${encodeURIComponent(item.title)}';"><button type="button" class="admin-edit-img-btn absolute top-2 right-2 px-2 py-1 rounded-full bg-gold-400 text-forest-950 text-[10px] font-bold shadow" onclick="changeGalleryImage('${item.id}')">📷</button></div><div class="p-4"><span class="text-[10px] uppercase tracking-wider text-terracotta-600 font-semibold">${item.category}</span><h4 class="font-serif text-base font-semibold text-forest-900 mt-1">${item.title}</h4><p class="text-xs text-forest-700 mt-1 line-clamp-2">${item.desc}</p><div class="flex gap-1.5 mt-3"><button onclick="openAlbumModal('gallery','${item.id}')" class="px-3 py-1.5 rounded-full bg-forest-800 text-cream-50 text-[11px] font-semibold hover:bg-gold-400 hover:text-forest-950">Ver</button><button class="admin-add-btn px-2 py-1.5 rounded-full bg-gold-400 text-forest-950 text-[10px] font-bold" onclick="addSubImageInline('gal-${item.id}')">+ Sub</button><button class="admin-del-btn px-2 py-1.5 rounded-full bg-red-500 text-cream-50 text-[10px] font-bold" onclick="deleteGalleryInline('${item.id}')">×</button></div></div></div>`).join('');
+}
+
+function renderPublicVideos() {
+    const grid = document.getElementById('public-videos-grid'); if (!grid || !videosList) return;
+    grid.innerHTML = videosList.map(v => { let media = ''; if (v.type === 'url' && (v.src.includes('youtube.com') || v.src.includes('youtu.be'))) { const vidId = v.src.split('v=')[1]?.split('&')[0] || v.src.split('/').pop(); media = `<iframe class="w-full h-full" src="https://www.youtube.com/embed/${vidId}" frameborder="0" allowfullscreen></iframe>`; } else { media = `<video src="${v.src}" controls class="w-full h-full object-cover"></video>`; } return `<div class="rounded-2xl overflow-hidden bg-forest-900 border border-forest-800/50 shadow-soft relative"><div class="aspect-video">${media}</div><div class="p-4"><h4 class="font-serif text-base font-semibold text-cream-50">${v.title}</h4><p class="text-xs text-cream-300 mt-1">${v.desc || ''}</p></div><button class="admin-del-btn absolute top-2 right-2 px-2 py-1 rounded-full bg-red-500 text-cream-50 text-[10px] font-bold" onclick="deleteVideoInline('${v.id}')">×</button></div>`; }).join('');
+}
+
+function renderStaffCardsPublic() {
+    if (!staffMembers) return;
+    const approved = staffMembers.filter(s => s.status === 'approved');
+    const countEl = document.getElementById('approved-staff-count'); if (countEl) countEl.textContent = approved.length + ' miembros';
+    const container = document.getElementById('public-staff-cards'); if (!container) return;
+    container.innerHTML = approved.map(s => `<div class="p-4 rounded-2xl bg-cream-50 border border-forest-900/10 shadow-sm flex items-center gap-3"><img src="${s.photo || 'https://placehold.co/100x100/2A4E40/F9F6F0?text='+encodeURIComponent(s.name.charAt(0))}" alt="${s.name}" class="w-14 h-14 rounded-full object-cover border-2 border-gold-400" onerror="this.onerror=null;this.src='https://placehold.co/100x100/2A4E40/F9F6F0?text=U';"><div><h4 class="font-serif text-sm font-semibold text-forest-900">${s.name}</h4><p class="text-xs text-terracotta-600 font-medium">${s.role}</p></div></div>`).join('');
+}
+
+function renderCartaPreview() { const img = document.getElementById('carta-preview-img'); if (img && cmsContent) img.src = cmsContent.cartaImg || 'https://images.unsplash.com/photo-1504674900247-0877df9cc836?auto=format&fit=crop&w=1200&q=80'; }
+
+function renderMealTabs() {
+    if (!gastronomyData) return;
+    const container = document.getElementById('meal-tabs-container'); if (!container) return;
+    container.innerHTML = ['desayuno','almuerzo','cena'].map(key => { const m = gastronomyData.meals[key]; if (!m || !m.available) return ''; return `<button type="button" onclick="selectMealTab('${key}')" class="meal-tab px-5 py-2.5 rounded-full text-sm font-semibold transition-all ${selectedMealTab === key ? 'active' : 'bg-cream-200 text-forest-800 hover:bg-cream-300'}">${m.title}</button>`; }).join('');
+}
+function selectMealTab(key) { selectedMealTab = key; renderMealTabs(); renderFeaturedMeal(); }
+function renderFeaturedMeal() {
+    if (!gastronomyData) return;
+    const container = document.getElementById('featured-meal-display'); if (!container) return;
+    const meal = gastronomyData.meals[selectedMealTab]; if (!meal) { container.innerHTML = '<div class="flex items-center justify-center h-full text-forest-600">Servicio no disponible</div>'; return; }
+    container.innerHTML = `<img src="${meal.image}" alt="${meal.title}" class="w-full h-full object-cover" onerror="this.onerror=null;this.src='https://placehold.co/800x450/2A4E40/F9F6F0?text=${encodeURIComponent(meal.title)}';"><div class="absolute inset-0 bg-gradient-to-t from-forest-950/80 via-transparent to-transparent flex flex-col justify-end p-6 sm:p-8 text-cream-50"><span class="text-xs uppercase tracking-widest text-gold-300 font-semibold">${meal.schedule}</span><h3 class="font-serif text-2xl sm:text-3xl font-semibold mt-1">${meal.title}</h3><p class="text-sm text-cream-200/90 mt-2 max-w-xl leading-relaxed">${meal.review}</p></div>`;
+}
+
+function renderPromosBanner() {
+    const container = document.getElementById('active-promos-banner'); if (!container || !appSettings) return;
+    const promos = appSettings.promos || [];
+    if (promos.length === 0) { container.classList.add('hidden'); return; }
+    container.classList.remove('hidden');
+    container.innerHTML = promos.map(p => `<div class="flex items-center gap-2"><span class="promo-badge">🔥</span><span><strong>${p.desc}</strong> — ${p.days} ${p.value > 0 ? '(Valor: $' + p.value.toFixed(2) + ')' : ''}</span></div>`).join('');
+}
+
+function updateReservationTotals() {
+    if (!appSettings) return;
+    const adultsEl = document.getElementById('res-adults'); const childrenEl = document.getElementById('res-children');
+    if (!adultsEl || !childrenEl) return;
+    const adults = parseInt(adultsEl.value) || 0; const children = parseInt(childrenEl.value) || 0;
+    const entryAdult = appSettings.entryAdultPrice || 5; const entryChild = appSettings.entryChildPrice || 3;
+    const a = document.getElementById('entry-adult-price-display'); if (a) a.textContent = '$' + entryAdult.toFixed(2);
+    const c = document.getElementById('entry-child-price-display'); if (c) c.textContent = '$' + entryChild.toFixed(2);
+    const entryTotal = adults * entryAdult + children * entryChild;
+    const et = document.getElementById('entry-total-display'); if (et) et.textContent = '$' + entryTotal.toFixed(2);
+    let dishesTotal = 0; Object.values(selectedReservationDishes).forEach(item => { dishesTotal += item.price * item.qty; });
+    const badge = document.getElementById('res-dishes-total-badge'); if (badge) badge.textContent = '$' + dishesTotal.toFixed(2);
+    const gt = document.getElementById('reservation-grand-total'); if (gt) gt.textContent = '$' + (entryTotal + dishesTotal).toFixed(2);
+    renderSelectedDishesSummary();
+}
+
+function renderReservationDishTabs() {
+    const container = document.getElementById('res-meal-tabs'); if (!container) return;
+    container.innerHTML = ['Desayuno','Almuerzo','Cena','Bebidas y Postres'].map(c => `<button type="button" onclick="setReservationCategory('${c}')" class="px-3 py-1.5 rounded-full text-xs font-semibold transition-all ${currentReservationCategory === c ? 'bg-forest-900 text-cream-50' : 'bg-cream-200 text-forest-800 hover:bg-cream-300'}">${c}</button>`).join('');
+}
+function setReservationCategory(cat) { currentReservationCategory = cat; renderReservationDishTabs(); renderReservationDishCards(); }
+function renderReservationDishCards() {
+    if (!gastronomyData) return;
+    const grid = document.getElementById('res-dishes-visual-grid'); if (!grid) return;
+    const dishes = gastronomyData.dishes.filter(d => d.available && d.category === currentReservationCategory);
+    if (dishes.length === 0) { grid.innerHTML = '<p class="text-xs text-forest-600 italic col-span-full text-center py-4">No hay platos en esta categoría.</p>'; return; }
+    grid.innerHTML = dishes.map(d => { const selected = selectedReservationDishes[d.id] || { qty: 0, price: d.price, name: d.name }; return `<div class="flex items-center gap-3 p-2 rounded-xl bg-cream-50 border border-forest-900/10"><img src="${d.image}" alt="${d.name}" class="w-14 h-14 rounded-lg object-cover shrink-0" onerror="this.onerror=null;this.src='https://placehold.co/100x100/2A4E40/F9F6F0?text=D';"><div class="flex-1 min-w-0"><p class="text-xs font-semibold text-forest-900 truncate">${d.name}</p><p class="text-[11px] text-forest-600">$${d.price.toFixed(2)}</p></div><div class="flex items-center gap-1.5"><button type="button" onclick="adjustReservationDish('${d.id}',-1)" class="dish-qty-btn bg-cream-200 text-forest-800 hover:bg-terracotta-500 hover:text-cream-50">−</button><span class="text-xs font-bold w-5 text-center">${selected.qty}</span><button type="button" onclick="adjustReservationDish('${d.id}',1)" class="dish-qty-btn bg-forest-800 text-cream-50 hover:bg-gold-400 hover:text-forest-950">+</button></div></div>`; }).join('');
+}
+function adjustReservationDish(dishId, delta) {
+    const dish = gastronomyData.dishes.find(d => d.id === dishId); if (!dish) return;
+    if (!selectedReservationDishes[dishId]) selectedReservationDishes[dishId] = { qty: 0, price: dish.price, name: dish.name };
+    selectedReservationDishes[dishId].qty = Math.max(0, selectedReservationDishes[dishId].qty + delta);
+    if (selectedReservationDishes[dishId].qty === 0) delete selectedReservationDishes[dishId];
+    renderReservationDishCards(); updateReservationTotals();
+}
+function renderSelectedDishesSummary() {
+    const container = document.getElementById('res-selected-dishes-summary'); if (!container) return;
+    const entries = Object.entries(selectedReservationDishes);
+    if (entries.length === 0) { container.innerHTML = '<p class="italic text-forest-600">No has agregado platos todavía.</p>'; return; }
+    container.innerHTML = entries.map(([id, item]) => `<div class="flex justify-between"><span>${item.name} × ${item.qty}</span><span class="font-semibold">$${(item.price * item.qty).toFixed(2)}</span></div>`).join('');
+}
+
+function renderAllPublic() {
+    renderCMSContent(); renderPublicExperiences(); renderPublicGallery(); renderPublicVideos();
+    renderFeaturedMeal(); renderMealTabs(); renderPromosBanner(); updateReservationTotals();
+    renderReservationDishTabs(); renderReservationDishCards(); renderStaffCardsPublic(); renderCartaPreview();
+    updatePendingBadges(); updateTaskNotifications();
+}
+
+/* ================================================================
+   MODALES
+================================================================ */
+function openAdminModal() { const m = document.getElementById('admin-modal'); if (m) m.classList.remove('hidden'); }
+function closeAdminModal() { const m = document.getElementById('admin-modal'); if (m) m.classList.add('hidden'); }
+function openStaffModal() { const m = document.getElementById('staff-modal'); if (m) m.classList.remove('hidden'); renderStaffCardsPublic(); }
+function closeStaffModal() { const m = document.getElementById('staff-modal'); if (m) m.classList.add('hidden'); }
+function closeMobileMenu() { const m = document.getElementById('mobile-menu'); if (m) m.classList.add('hidden'); }
+function openCartaModal() { const m = document.getElementById('carta-modal'); if (m) m.classList.remove('hidden'); filterCartaDishes('Todos'); }
+function closeCartaModal() { const m = document.getElementById('carta-modal'); if (m) m.classList.add('hidden'); }
+function switchAdminTab(tab) {
+    ['finanzas','personal','gastronomia','cms'].forEach(t => {
+        const panel = document.getElementById('admin-tab-' + t); if (panel) panel.classList.toggle('hidden', t !== tab);
+        const btn = document.getElementById('admin-tab-btn-' + t); if (btn) { btn.classList.toggle('bg-forest-900', t === tab); btn.classList.toggle('text-cream-50', t === tab); btn.classList.toggle('bg-cream-50', t !== tab); btn.classList.toggle('text-forest-800', t !== tab); }
+    });
+}
+function filterCartaDishes(cat) {
+    document.querySelectorAll('.carta-filter-btn').forEach(b => { const a = b.dataset.cat === cat; b.classList.toggle('bg-forest-900', a); b.classList.toggle('text-cream-50', a); b.classList.toggle('bg-cream-200', !a); b.classList.toggle('text-forest-800', !a); });
+    const grid = document.getElementById('carta-dishes-grid'); if (!grid || !gastronomyData) return;
+    const dishes = gastronomyData.dishes.filter(d => d.available && (cat === 'Todos' || d.category === cat));
+    if (dishes.length === 0) { grid.innerHTML = '<p class="text-forest-600 text-sm italic col-span-full text-center py-8">No hay platos disponibles.</p>'; return; }
+    grid.innerHTML = dishes.map(d => `<div class="flex items-center gap-3 p-3 rounded-xl bg-cream-100 border border-forest-900/10"><img src="${d.image}" alt="${d.name}" class="w-16 h-16 rounded-lg object-cover shrink-0" onerror="this.onerror=null;this.src='https://placehold.co/100x100/2A4E40/F9F6F0?text=D';"><div class="flex-1 min-w-0"><p class="text-xs font-semibold text-forest-900">${d.name}</p><p class="text-[11px] text-forest-600 line-clamp-2">${d.desc}</p><p class="text-xs font-bold text-forest-900 mt-1">$${d.price.toFixed(2)}</p></div></div>`).join('');
+}
+
+function openAlbumModal(context, id) {
+    if (!cmsContent) return; let items = [];
+    if (context === 'esencia') items = [cmsContent.esenciaImg, ...(cmsContent.esenciaSubImages||[])];
+    else if (context === 'experience') { const exp = cmsContent.experiences.find(e => e.id === id); if (exp) items = [exp.src, ...(exp.subImages||[])]; }
+    else if (context === 'gallery') { const gal = cmsContent.gallery.find(g => g.id === id); if (gal) items = [gal.src, ...(gal.subImages||[])]; }
+    if (items.length === 0) return;
+    albumImages = items; albumIndex = 0; updateAlbumLightbox();
+    const m = document.getElementById('album-lightbox-modal'); if (m) { m.classList.remove('hidden'); m.classList.add('flex'); }
+}
+function closeAlbumModal() { const m = document.getElementById('album-lightbox-modal'); if (m) { m.classList.add('hidden'); m.classList.remove('flex'); } }
+function changeAlbumSlide(dir) { albumIndex = (albumIndex + dir + albumImages.length) % albumImages.length; updateAlbumLightbox(); }
+function updateAlbumLightbox() { const main = document.getElementById('album-main-img'); if (main) main.src = albumImages[albumIndex]; const strip = document.getElementById('album-thumbnails-strip'); if (!strip) return; strip.innerHTML = albumImages.map((img, i) => `<img src="${img}" onclick="albumIndex=${i};updateAlbumLightbox()" class="w-12 h-12 rounded-lg object-cover cursor-pointer border-2 ${i===albumIndex?'border-gold-400':'border-transparent opacity-60'}" onerror="this.style.display='none'">`).join(''); }
+function openReceiptModal(src) { const m = document.getElementById('receipt-modal'); const img = document.getElementById('receipt-modal-img'); if (m && img) { img.src = src; m.classList.remove('hidden'); } }
+
+/* ================================================================
+   ADMIN: RENDERIZADO
+================================================================ */
+function renderAdminPanelAll() {
+    try { renderAdminMealsEditor(); } catch(e){}
+    try { renderAdminDishesList(); } catch(e){}
+    try { renderAdminPendingStaff(); } catch(e){}
+    try { renderAdminActiveStaff(); } catch(e){}
+    try { renderAdminPromosList(); } catch(e){}
+    try { renderAdminEntryPrices(); } catch(e){}
+    try { renderReservationsAdmin(); } catch(e){}
+    try { renderFinanceCategories(); } catch(e){}
+    try { renderFinanceHistory(); } catch(e){}
+    try { renderAdminTaskRegistrations(); } catch(e){}
+    updatePendingBadges(); updateTaskNotifications();
+    if (appSettings) { const w = document.getElementById('admin-whatsapp-input'); if (w) w.value = appSettings.adminWhatsApp || ''; }
+    if (cmsContent) {
+        const set = (id, val) => { const e = document.getElementById(id); if (e) e.value = val || ''; };
+        set('edit-hero-kicker', cmsContent.heroKicker); set('edit-hero-title', cmsContent.heroTitle); set('edit-hero-subtitle', cmsContent.heroSubtitle);
+        set('edit-esencia-title', cmsContent.esenciaTitle); set('edit-esencia-p1', cmsContent.esenciaP1); set('edit-esencia-p2', cmsContent.esenciaP2);
+        set('edit-phone', cmsContent.phone); set('edit-address', cmsContent.address);
+    }
+}
+function updatePendingBadges() {
+    if (!staffMembers) return;
+    const pending = staffMembers.filter(s => s.status === 'pending').length;
+    const nd = document.getElementById('nav-pending-dot'); if (nd) nd.classList.toggle('hidden', pending === 0);
+    const mb = document.getElementById('mobile-pending-badge'); if (mb) { mb.classList.toggle('hidden', pending === 0); mb.textContent = pending; }
+    const ac = document.getElementById('admin-tab-pending-count'); if (ac) { ac.classList.toggle('hidden', pending === 0); ac.textContent = pending; }
+}
+function updateTaskNotifications() {
+    if (!taskImages) return;
+    const unread = taskImages.filter(t => !t.adminRead).length;
+    const nd = document.getElementById('nav-task-dot'); if (nd) nd.classList.toggle('hidden', unread === 0);
+    const tc = document.getElementById('admin-tab-task-count'); if (tc) { tc.classList.toggle('hidden', unread === 0); tc.textContent = unread; }
+}
+
+function renderFinanceCategories() {
+    const populate = (id) => { const s = document.getElementById(id); if (!s) return; s.innerHTML = financeCategories.map(c => `<option value="${c}">${c}</option>`).join(''); };
+    populate('exp-category'); populate('inc-category');
+    const list = document.getElementById('admin-categories-list');
+    if (list) list.innerHTML = financeCategories.map(c => `<span class="inline-flex items-center gap-1 px-3 py-1.5 rounded-full bg-cream-50 border border-forest-900/15 text-xs font-semibold text-forest-900">${c}<button onclick="deleteCategory('${c}')" class="text-red-600 ml-1 font-bold">×</button></span>`).join('');
+    const sf = document.getElementById('summary-category-filter');
+    if (sf) { const current = sf.value; sf.innerHTML = '<option value="all">Todas</option>' + financeCategories.map(c => `<option value="${c}">${c}</option>`).join(''); sf.value = current || 'all'; }
+    const sc = document.getElementById('sf-category');
+    if (sc && activeStaffSessionId) { const staff = staffMembers.find(s => s.id === activeStaffSessionId); const assigned = staff ? (staff.assignedCategories || []) : []; sc.innerHTML = assigned.map(c => `<option value="${c}">${c}</option>`).join('') || '<option value="">Sin categorías</option>'; }
+    renderCategorySummary();
+}
+
+function renderCategorySummary() {
+    const container = document.getElementById('admin-category-summary'); if (!container) return;
+    let totalIncome = 0, totalExpense = 0;
+    const html = financeCategories.map(cat => {
+        const inc = financeRecords.filter(r => r.type === 'income' && r.category === cat).reduce((s,r) => s + r.amount, 0);
+        const exp = financeRecords.filter(r => r.type === 'expense' && r.category === cat).reduce((s,r) => s + r.amount, 0);
+        totalIncome += inc; totalExpense += exp;
+        return `<div class="p-4 rounded-2xl bg-cream-50 border border-forest-900/10"><div class="flex items-center justify-between mb-2"><span class="category-badge">${cat}</span><span class="text-[10px] text-forest-600">${financeRecords.filter(r => r.category === cat).length} reg.</span></div><div class="space-y-1 text-xs"><div class="flex justify-between"><span class="text-forest-700">Ingresos:</span><span class="font-bold text-emerald-700">$${inc.toFixed(2)}</span></div><div class="flex justify-between"><span class="text-forest-700">Gastos:</span><span class="font-bold text-terracotta-600">$${exp.toFixed(2)}</span></div><div class="flex justify-between border-t border-forest-900/10 pt-1 mt-1"><span class="text-forest-900 font-semibold">Balance:</span><span class="font-bold ${(inc-exp) >= 0 ? 'text-emerald-700' : 'text-red-700'}">$${(inc-exp).toFixed(2)}</span></div></div></div>`;
+    }).join('');
+    container.innerHTML = html || '<p class="text-xs text-forest-600 italic">Agrega categorías para ver el resumen.</p>';
+    const ti = document.getElementById('summary-total-income'); if (ti) ti.textContent = '$' + totalIncome.toFixed(2);
+    const te = document.getElementById('summary-total-expense'); if (te) te.textContent = '$' + totalExpense.toFixed(2);
+    const nb = document.getElementById('summary-net-balance'); if (nb) nb.textContent = '$' + (totalIncome - totalExpense).toFixed(2);
+}
+
+function renderAdminMealsEditor() {
+    if (!gastronomyData) return; const grid = document.getElementById('admin-meals-editor-grid'); if (!grid) return;
+    grid.innerHTML = ['desayuno','almuerzo','cena'].map(key => { const m = gastronomyData.meals[key]; if (!m) return ''; return `<div class="p-4 rounded-2xl bg-cream-50 border border-forest-900/10 space-y-3"><h6 class="font-serif text-lg font-semibold text-forest-900">${m.title}</h6><img src="${m.image}" alt="${m.title}" class="w-full h-28 object-cover rounded-xl" onerror="this.onerror=null;this.src='https://placehold.co/400x200/2A4E40/F9F6F0?text=${encodeURIComponent(m.title)}';"><div class="flex flex-col gap-2"><label class="px-3 py-2 rounded-xl bg-forest-900 text-cream-50 text-xs font-semibold cursor-pointer text-center hover:bg-forest-800">Cambiar Imagen<input type="file" accept="image/*" class="hidden" onchange="updateMealImage('${key}',this)"></label><textarea rows="2" onchange="updateMealReview('${key}',this.value)" class="w-full px-3 py-2 rounded-xl bg-cream-100 border border-forest-900/15 text-xs" placeholder="Reseña">${m.review}</textarea><div class="flex items-center justify-between"><span class="text-xs font-semibold text-forest-800">Disponible</span><label class="relative inline-flex items-center cursor-pointer"><input type="checkbox" ${m.available?'checked':''} onchange="toggleMealAvailability('${key}',this.checked)" class="sr-only peer"><div class="w-9 h-5 bg-cream-300 rounded-full peer peer-checked:bg-forest-700 transition-all"></div><div class="absolute left-0.5 top-0.5 w-4 h-4 bg-white rounded-full peer-checked:translate-x-4 transition-all"></div></label></div></div></div>`; }).join('');
+}
+function renderAdminDishesList() {
+    if (!gastronomyData) return; const list = document.getElementById('admin-dishes-list'); if (!list) return;
+    list.innerHTML = gastronomyData.dishes.map(d => `<div class="p-3 rounded-2xl bg-cream-50 border border-forest-900/10 flex items-center gap-3"><img src="${d.image}" alt="${d.name}" class="w-14 h-14 rounded-lg object-cover shrink-0" onerror="this.onerror=null;this.src='https://placehold.co/100x100/2A4E40/F9F6F0?text=D';"><div class="flex-1 min-w-0"><p class="text-xs font-semibold text-forest-900 truncate">${d.name}</p><p class="text-[11px] text-forest-600">${d.category} · $${d.price.toFixed(2)}</p></div><div class="flex gap-1.5"><button onclick="toggleDishAvailability('${d.id}')" class="px-2 py-1 rounded-lg text-[10px] font-semibold ${d.available?'bg-emerald-100 text-emerald-800':'bg-red-100 text-red-700'}">${d.available?'Activo':'Inactivo'}</button><button onclick="deleteDish('${d.id}')" class="px-2 py-1 rounded-lg bg-red-100 text-red-700 text-[10px] font-semibold">Eliminar</button></div></div>`).join('');
+}
+function renderAdminPendingStaff() {
+    const list = document.getElementById('admin-pending-staff-list'); if (!list || !staffMembers) return;
+    const pending = staffMembers.filter(s => s.status === 'pending');
+    if (pending.length === 0) { list.innerHTML = '<p class="text-xs text-forest-600 italic">No hay solicitudes pendientes.</p>'; return; }
+    list.innerHTML = pending.map(s => `<div class="p-4 rounded-2xl bg-cream-50 border border-forest-900/10 flex items-center gap-3"><img src="${s.photo || 'https://placehold.co/100x100/2A4E40/F9F6F0?text='+encodeURIComponent(s.name.charAt(0))}" alt="${s.name}" class="w-12 h-12 rounded-full object-cover border-2 border-gold-400"><div class="flex-1"><p class="text-sm font-semibold text-forest-900">${s.name}</p><p class="text-xs text-terracotta-600">${s.role}</p></div><div class="flex gap-2"><button onclick="approveStaff('${s.id}')" class="px-3 py-1.5 rounded-full bg-forest-900 text-cream-50 text-xs font-semibold">Aprobar</button><button onclick="rejectStaff('${s.id}')" class="px-3 py-1.5 rounded-full bg-red-100 text-red-700 text-xs font-semibold">Rechazar</button></div></div>`).join('');
+}
+function renderAdminActiveStaff() {
+    const grid = document.getElementById('admin-active-staff-grid'); if (!grid || !staffMembers) return;
+    const active = staffMembers.filter(s => s.status === 'approved');
+    if (active.length === 0) { grid.innerHTML = '<p class="text-xs text-forest-600 italic">No hay personal activo.</p>'; return; }
+    grid.innerHTML = active.map(s => {
+        const completedCount = (s.completedTasks || []).length;
+        const cats = s.assignedCategories || [];
+        const catsHtml = financeCategories.map(c => `<label class="inline-flex items-center gap-1 px-2 py-1 rounded-full bg-cream-100 border border-forest-900/15 text-[10px] font-semibold cursor-pointer"><input type="checkbox" ${cats.includes(c)?'checked':''} onchange="toggleStaffCategory('${s.id}','${c}',this.checked)" class="accent-forest-800">${c}</label>`).join('');
+        return `<div class="p-4 rounded-2xl bg-cream-50 border border-forest-900/10 space-y-3"><div class="flex items-center gap-3 cursor-pointer" onclick="showStaffCompletedTasks('${s.id}')"><img src="${s.photo || 'https://placehold.co/100x100/2A4E40/F9F6F0?text='+encodeURIComponent(s.name.charAt(0))}" alt="${s.name}" class="w-10 h-10 rounded-full object-cover border-2 border-gold-400"><div class="flex-1"><p class="text-sm font-semibold text-forest-900">${s.name}</p><p class="text-xs text-terracotta-600">${s.role}</p></div>${completedCount > 0 ? `<span class="px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 text-[10px] font-bold">${completedCount} completadas</span>` : ''}</div><div><label class="text-[10px] font-bold uppercase text-forest-700">Labores (una por línea)</label><textarea rows="2" onchange="updateStaffTasks('${s.id}',this.value)" class="w-full px-3 py-2 rounded-xl bg-cream-100 border border-forest-900/15 text-xs">${(s.tasks||[]).map(t=>t.text).join('\n')}</textarea></div><div><label class="text-[10px] font-bold uppercase text-forest-700 block mb-1">Categorías asignadas para registrar ingresos/gastos:</label><div class="flex flex-wrap gap-1.5">${catsHtml}</div></div><button onclick="deleteStaff('${s.id}')" class="text-[10px] text-red-600 underline">Eliminar personal</button></div>`;
+    }).join('');
+}
+function renderAdminPromosList() {
+    const list = document.getElementById('admin-promos-list'); if (!list) return;
+    if (!appSettings || !appSettings.promos || appSettings.promos.length === 0) { list.innerHTML = '<p class="text-xs text-forest-600 italic">No hay promociones activas.</p>'; return; }
+    list.innerHTML = appSettings.promos.map(p => `<div class="flex items-center justify-between p-3 rounded-xl bg-cream-50 border border-forest-900/10"><div><span class="text-xs font-semibold text-forest-900">${p.desc}</span><span class="text-[11px] text-forest-600 ml-2">${p.days}</span>${p.value>0?`<span class="text-[11px] text-gold-600 ml-2">$${p.value.toFixed(2)}</span>`:''}</div><button onclick="deletePromo('${p.id}')" class="px-2 py-1 rounded-lg bg-red-100 text-red-700 text-[10px] font-semibold">Eliminar</button></div>`).join('');
+}
+function renderAdminEntryPrices() { if (!appSettings) return; const a = document.getElementById('admin-entry-adult'); if (a) a.value = appSettings.entryAdultPrice || 5; const c = document.getElementById('admin-entry-child'); if (c) c.value = appSettings.entryChildPrice || 3; }
+function renderReservationsAdmin() {
+    const list = document.getElementById('admin-reservations-list'); if (!list) return;
+    if (!reservationsList || reservationsList.length === 0) { list.innerHTML = '<p class="text-xs text-forest-600 italic">No hay reservas registradas.</p>'; return; }
+    list.innerHTML = reservationsList.slice().reverse().map(r => `<div class="p-4 rounded-2xl bg-cream-50 border border-forest-900/10 space-y-1"><div class="flex justify-between items-center"><span class="font-semibold text-sm text-forest-900">${r.name}</span><span class="text-xs text-forest-600">${r.date}</span></div><p class="text-xs text-forest-700">Tel: ${r.phone} · Adultos: ${r.adults} · Niños: ${r.children}</p><p class="text-xs text-forest-700">Entradas: $${r.entryTotal.toFixed(2)} · Platos: $${r.dishesTotal.toFixed(2)} · <strong>Total: $${r.grandTotal.toFixed(2)}</strong></p>${r.dishes && r.dishes.length > 0 ? `<p class="text-[11px] text-forest-600">${r.dishes.map(d => `${d.name} ×${d.qty}`).join(', ')}</p>` : ''}${r.message ? `<p class="text-[11px] text-forest-500 italic">${r.message}</p>` : ''}<button onclick="deleteReservation('${r.id}')" class="text-[10px] text-red-600 underline mt-1">Eliminar</button></div>`).join('');
+}
+function renderFinanceHistory() {
+    const tbody = document.getElementById('finance-history-tbody'); if (!tbody) return;
+    const modeEl = document.getElementById('fin-filter-mode'); const mode = modeEl ? modeEl.value : 'all';
+    const searchEl = document.getElementById('fin-search-text'); const search = searchEl ? searchEl.value.toLowerCase() : '';
+    const catFilterEl = document.getElementById('summary-category-filter'); const catFilter = catFilterEl ? catFilterEl.value : 'all';
+    let filtered = financeRecords.slice().reverse();
+    if (catFilter !== 'all') filtered = filtered.filter(r => r.category === catFilter);
+    if (mode === 'day') { const d = document.getElementById('fin-filter-day'); if (d && d.value) filtered = filtered.filter(r => r.date === d.value); }
+    else if (mode === 'week') { const w = document.getElementById('fin-filter-week'); if (w && w.value) filtered = filtered.filter(r => r.week === w.value); }
+    else if (mode === 'month') { const m = document.getElementById('fin-filter-month'); if (m && m.value) filtered = filtered.filter(r => r.date && r.date.startsWith(m.value)); }
+    else if (mode === 'year') { const y = document.getElementById('fin-filter-year'); if (y && y.value) filtered = filtered.filter(r => r.date && r.date.startsWith(y.value)); }
+    if (search) filtered = filtered.filter(r => (r.desc||'').toLowerCase().includes(search) || (r.category||'').toLowerCase().includes(search));
+    tbody.innerHTML = filtered.map(r => {
+        const receipt = r.receiptImage ? `<img src="${r.receiptImage}" class="receipt-thumb mx-auto" onclick="openReceiptModal('${r.receiptImage}')" onerror="this.style.display='none'">` : '<span class="text-[10px] text-forest-400">—</span>';
+        return `<tr class="hover:bg-cream-200/50"><td class="py-2.5 px-4 font-semibold ${r.type==='income'?'text-emerald-700':'text-terracotta-600'}">${r.type==='income'?'Ingreso':'Gasto'}</td><td class="py-2.5 px-4 text-forest-700">${r.date || r.week || '-'}</td><td class="py-2.5 px-4"><span class="category-badge">${r.category || '-'}</span></td><td class="py-2.5 px-4 text-forest-800">${r.desc || '-'}${r.staffName ? `<br><span class="text-[10px] text-forest-500">por ${r.staffName}</span>` : ''}</td><td class="py-2.5 px-4 text-right font-bold ${r.type==='income'?'text-emerald-700':'text-terracotta-600'}">${r.type==='income'?'+':'-'}$${r.amount.toFixed(2)}</td><td class="py-2.5 px-4 text-center">${receipt}</td><td class="py-2.5 px-4 text-center"><button onclick="deleteFinanceRecord('${r.id}')" class="text-[10px] text-red-600 underline">Eliminar</button></td></tr>`;
+    }).join('') || '<tr><td colspan="7" class="py-4 text-center text-xs text-forest-600 italic">Sin registros.</td></tr>';
+}
+function renderAdminTaskRegistrations() {
+    const container = document.getElementById('admin-task-registrations'); if (!container || !taskImages) return;
+    const all = taskImages.slice().reverse();
+    if (all.length === 0) { container.innerHTML = '<p class="text-xs text-forest-600 italic">No hay registros de labores.</p>'; return; }
+    container.innerHTML = all.map(t => { const staff = staffMembers.find(s => s.id === t.staffId); const staffName = staff ? staff.name : 'Desconocido'; return `<div class="p-4 rounded-2xl bg-cream-50 border border-forest-900/10 space-y-2 ${t.adminRead ? 'opacity-70' : 'ring-2 ring-red-400'}"><div class="flex justify-between items-start"><div><p class="text-sm font-semibold text-forest-900">${t.desc}</p><p class="text-[11px] text-forest-600">${staffName} · ${t.timestamp}</p></div>${!t.adminRead ? '<span class="px-2 py-0.5 rounded-full bg-red-100 text-red-700 text-[10px] font-bold">NUEVO</span>' : '<span class="px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 text-[10px] font-bold">VISTO</span>'}</div><img src="${t.image}" class="staff-task-image w-full" alt="${t.desc}"><div class="flex gap-2">${!t.adminRead ? `<button onclick="markTaskRead('${t.id}')" class="px-3 py-1 rounded-full bg-forest-900 text-cream-50 text-[10px] font-semibold">Marcar como visto</button>` : ''}<button onclick="deleteTaskRegistration('${t.id}')" class="px-3 py-1 rounded-full bg-red-100 text-red-700 text-[10px] font-semibold">Eliminar</button></div></div>`; }).join('');
+}
+
+/* ================================================================
+   ACCIONES ADMIN
+================================================================ */
+function toggleStaffCategory(staffId, cat, checked) {
+    const s = staffMembers.find(x => x.id === staffId); if (!s) return;
+    s.assignedCategories = s.assignedCategories || [];
+    if (checked) { if (!s.assignedCategories.includes(cat)) s.assignedCategories.push(cat); }
+    else { s.assignedCategories = s.assignedCategories.filter(c => c !== cat); }
+    pushToCloud(true); showToast('Categorías actualizadas');
+}
+function updateMealImage(key, input) { if (!input.files || !input.files[0] || !gastronomyData) return; fileToImageURL(input.files[0]).then(url => { gastronomyData.meals[key].image = url; renderAdminMealsEditor(); renderMealTabs(); renderFeaturedMeal(); pushToCloud(); }).catch(e => { showToast('Error subiendo: ' + e.message, true); }); }
+function updateMealReview(key, val) { if (gastronomyData) { gastronomyData.meals[key].review = val; renderFeaturedMeal(); pushToCloud(true); } }
+function toggleMealAvailability(key, available) { if (gastronomyData) { gastronomyData.meals[key].available = available; renderMealTabs(); renderFeaturedMeal(); pushToCloud(true); } }
+function toggleDishAvailability(id) { const d = gastronomyData.dishes.find(x => x.id === id); if (d) { d.available = !d.available; renderAdminDishesList(); renderReservationDishCards(); filterCartaDishes('Todos'); pushToCloud(true); } }
+function deleteDish(id) { gastronomyData.dishes = gastronomyData.dishes.filter(x => x.id !== id); renderAdminDishesList(); renderReservationDishCards(); filterCartaDishes('Todos'); pushToCloud(); showToast('Plato eliminado'); }
+function approveStaff(id) { const s = staffMembers.find(x => x.id === id); if (s) { s.status = 'approved'; renderAdminPendingStaff(); renderAdminActiveStaff(); updatePendingBadges(); renderStaffCardsPublic(); pushToCloud(); showToast('Personal aprobado'); } }
+function rejectStaff(id) { staffMembers = staffMembers.filter(x => x.id !== id); renderAdminPendingStaff(); updatePendingBadges(); pushToCloud(); showToast('Solicitud rechazada'); }
+function updateStaffTasks(id, text) { const s = staffMembers.find(x => x.id === id); if (!s) return; const lines = text.split('\n').filter(l => l.trim()); s.tasks = lines.map((t,i) => ({ id:'t-'+i, text:t.trim(), done:false })); pushToCloud(true); showToast('Labores actualizadas'); }
+function deleteStaff(id) { staffMembers = staffMembers.filter(x => x.id !== id); renderAdminActiveStaff(); renderStaffCardsPublic(); pushToCloud(); showToast('Personal eliminado'); }
+function deletePromo(id) { appSettings.promos = appSettings.promos.filter(p => p.id !== id); renderAdminPromosList(); renderPromosBanner(); pushToCloud(); showToast('Promoción eliminada'); }
+function deleteReservation(id) { reservationsList = reservationsList.filter(r => r.id !== id); renderReservationsAdmin(); pushToCloud(); showToast('Reserva eliminada'); }
+function deleteFinanceRecord(id) { financeRecords = financeRecords.filter(r => r.id !== id); renderFinanceHistory(); renderCategorySummary(); calculateBreakEven(); pushToCloud(); showToast('Registro eliminado'); }
+function markTaskRead(id) { const t = taskImages.find(x => x.id === id); if (t) { t.adminRead = true; renderAdminTaskRegistrations(); updateTaskNotifications(); pushToCloud(true); showToast('Registro marcado como visto'); } }
+function deleteTaskRegistration(id) { taskImages = taskImages.filter(x => x.id !== id); renderAdminTaskRegistrations(); updateTaskNotifications(); pushToCloud(); showToast('Registro eliminado'); }
+function deleteCategory(cat) { financeCategories = financeCategories.filter(c => c !== cat); renderFinanceCategories(); pushToCloud(); showToast('Categoría eliminada'); }
+function showStaffCompletedTasks(staffId) {
+    const s = staffMembers.find(x => x.id === staffId); if (!s) return;
+    const completed = s.completedTasks || []; const imgs = taskImages.filter(t => t.staffId === staffId);
+    if (completed.length === 0 && imgs.length === 0) { showToast('Este empleado aún no ha completado tareas'); return; }
+    let msg = `REGISTRO COMPLETADO\n\n${s.name} — ${s.role}\n\n`;
+    if (completed.length > 0) { msg += 'LABORES COMPLETADAS:\n'; completed.forEach(c => { msg += `✓ ${c.taskText} — ${c.timestamp}\n`; }); }
+    if (imgs.length > 0) { msg += `\nIMÁGENES SUBIDAS: ${imgs.length}\n`; }
+    alert(msg);
+}
+function updateFinanceFilterInput() { const modeEl = document.getElementById('fin-filter-mode'); const mode = modeEl ? modeEl.value : 'all'; ['day','week','month','year'].forEach(m => { const el = document.getElementById('fin-filter-'+m); if (el) el.classList.toggle('hidden', m !== mode); }); renderFinanceHistory(); }
+function toggleIncomePeriodInput() {}
+function handleExpenseCategoryChange() {}
+function addInsumoRow() {}
+function toggleBreakEvenPanel() { const panel = document.getElementById('break-even-panel'); if (!panel) return; panel.classList.toggle('hidden'); if (!panel.classList.contains('hidden')) calculateBreakEven(); }
+function calculateBreakEven() {
+    const ws = document.getElementById('be-week-selector'); if (!ws) return;
+    let selectedWeek = ws.value;
+    if (!selectedWeek) { const now = new Date(); const d = new Date(Date.UTC(now.getFullYear(), now.getMonth(), now.getDate())); const dayNum = d.getUTCDay() || 7; d.setUTCDate(d.getUTCDate() + 4 - dayNum); const yearStart = new Date(Date.UTC(d.getUTCFullYear(), 0, 1)); const weekNo = Math.ceil((((d - yearStart) / 86400000) + 1) / 7); selectedWeek = `${d.getUTCFullYear()}-W${String(weekNo).padStart(2,'0')}`; ws.value = selectedWeek; }
+    const weekRecords = financeRecords.filter(r => r.week === selectedWeek);
+    const weekExpenses = weekRecords.filter(r => r.type === 'expense').reduce((s,r) => s + r.amount, 0);
+    const weekIncome = weekRecords.filter(r => r.type === 'income').reduce((s,r) => s + r.amount, 0);
+    const wt = document.getElementById('be-weekly-target'); if (wt) wt.textContent = '$' + weekExpenses.toFixed(2);
+    const wi = document.getElementById('be-weekly-income'); if (wi) wi.textContent = '$' + weekIncome.toFixed(2);
+    const we = document.getElementById('be-weekly-expense-detail'); if (we) we.textContent = 'Gastos: $' + weekExpenses.toFixed(2);
+    const net = weekIncome - weekExpenses;
+    const nv = document.getElementById('be-net-value'); if (nv) nv.textContent = '$' + net.toFixed(2);
+    const ns = document.getElementById('be-net-status'); if (ns) ns.textContent = net >= 0 ? '✓ Ganancia' : '✗ Pérdida';
+    const nc = document.getElementById('be-net-card'); if (nc) nc.className = 'p-5 rounded-2xl shadow-sm ' + (net >= 0 ? 'bg-emerald-50 border border-emerald-500/30' : 'bg-red-50 border border-red-500/30');
+    if (nv) nv.className = 'font-serif text-3xl font-bold ' + (net >= 0 ? 'text-emerald-700' : 'text-red-700');
+    if (ns) ns.className = 'text-xs font-semibold ' + (net >= 0 ? 'text-emerald-800' : 'text-red-800');
+    const pct = weekExpenses > 0 ? Math.min(100, Math.round((weekIncome / weekExpenses) * 100)) : 0;
+    const pp = document.getElementById('be-progress-percent'); if (pp) pp.textContent = pct + '%';
+    const pb = document.getElementById('be-progress-bar'); if (pb) { pb.style.width = pct + '%'; pb.className = 'h-full rounded-full transition-all duration-500 ' + (pct >= 100 ? 'bg-emerald-600' : pct >= 50 ? 'bg-gold-400' : 'bg-terracotta-500'); }
+}
+
+function enterInlineEditMode() {
+    if (!isAdminAuthenticated) { showToast('Primero inicia sesión como administrador'); return; }
+    inlineEditMode = true;
+    const bar = document.getElementById('inline-edit-bar'); if (bar) bar.classList.remove('hidden');
+    document.body.classList.add('admin-edit-active');
+    document.querySelectorAll('.admin-add-btn, .admin-del-btn, .admin-edit-img-btn').forEach(b => b.style.display = 'inline-flex');
+    closeAdminModal(); window.scrollTo({ top: 0, behavior: 'smooth' });
+    showToast('Modo edición activado.');
+}
+function exitInlineEditMode() { inlineEditMode = false; const bar = document.getElementById('inline-edit-bar'); if (bar) bar.classList.add('hidden'); document.body.classList.remove('admin-edit-active'); document.querySelectorAll('.admin-add-btn, .admin-del-btn, .admin-edit-img-btn').forEach(b => b.style.display = 'none'); }
+function setupInlineEditing() {
+    document.querySelectorAll('[data-editable]').forEach(el => {
+        el.addEventListener('click', (e) => {
+            if (!inlineEditMode) return; e.preventDefault(); e.stopPropagation();
+            if (el.dataset.editable === 'text') {
+                const key = el.dataset.key; const input = document.createElement('input');
+                input.type = 'text'; input.value = el.textContent; input.className = 'inline-edit-input';
+                input.onblur = () => { cmsContent[key] = input.value; el.textContent = input.value; input.replaceWith(el); pushToCloud(true); showToast('Texto actualizado'); };
+                input.onkeydown = (ev) => { if (ev.key === 'Enter') input.blur(); };
+                el.replaceWith(input); input.focus();
+            }
+        });
+    });
+}
+function saveAllInlineEdits() { pushToCloud(); exitInlineEditMode(); }
+function changeInlineImage(key) {
+    const input = document.createElement('input'); input.type = 'file'; input.accept = 'image/*';
+    input.onchange = async () => {
+        if (!input.files[0]) return;
+        try {
+            showToast('Subiendo imagen...');
+            const url = await fileToImageURL(input.files[0]);
+            cmsContent[key] = url; renderCMSContent(); await pushToCloud(); showToast('✅ Imagen actualizada');
+        } catch(e) { showToast('Error: ' + e.message, true); }
+    };
+    input.click();
+}
+function changeExperienceImage(expId) {
+    const input = document.createElement('input'); input.type = 'file'; input.accept = 'image/*';
+    input.onchange = async () => {
+        if (!input.files[0]) return;
+        try {
+            const url = await fileToImageURL(input.files[0]);
+            const exp = cmsContent.experiences.find(e => e.id === expId); if (exp) { exp.src = url; renderPublicExperiences(); await pushToCloud(); showToast('✅ Imagen actualizada'); }
+        } catch(e) { showToast('Error: ' + e.message, true); }
+    };
+    input.click();
+}
+function changeGalleryImage(galId) {
+    const input = document.createElement('input'); input.type = 'file'; input.accept = 'image/*';
+    input.onchange = async () => {
+        if (!input.files[0]) return;
+        try {
+            const url = await fileToImageURL(input.files[0]);
+            const gal = cmsContent.gallery.find(g => g.id === galId); if (gal) { gal.src = url; renderPublicGallery(); await pushToCloud(); showToast('✅ Imagen actualizada'); }
+        } catch(e) { showToast('Error: ' + e.message, true); }
+    };
+    input.click();
+}
+function changeMealImage() {
+    const input = document.createElement('input'); input.type = 'file'; input.accept = 'image/*';
+    input.onchange = async () => {
+        if (!input.files[0]) return;
+        try {
+            const url = await fileToImageURL(input.files[0]);
+            gastronomyData.meals[selectedMealTab].image = url; renderFeaturedMeal(); await pushToCloud(); showToast('✅ Imagen actualizada');
+        } catch(e) { showToast('Error: ' + e.message, true); }
+    };
+    input.click();
+}
+function changeCartaImage() {
+    const input = document.createElement('input'); input.type = 'file'; input.accept = 'image/*';
+    input.onchange = async () => {
+        if (!input.files[0]) return;
+        try {
+            const url = await fileToImageURL(input.files[0]);
+            cmsContent.cartaImg = url; renderCartaPreview(); await pushToCloud(); showToast('✅ Imagen actualizada');
+        } catch(e) { showToast('Error: ' + e.message, true); }
+    };
+    input.click();
+}
+function addSubImageInline(context) {
+    if (!inlineEditMode) return;
+    const input = document.createElement('input'); input.type = 'file'; input.accept = 'image/*'; input.multiple = true;
+    input.onchange = async () => {
+        if (!input.files.length) return;
+        try {
+            const urls = await Promise.all(Array.from(input.files).map(f => fileToImageURL(f)));
+            if (context === 'esencia') { cmsContent.esenciaSubImages = cmsContent.esenciaSubImages || []; cmsContent.esenciaSubImages.push(...urls); }
+            else if (context.startsWith('exp-')) { const id = context.replace('exp-',''); const exp = cmsContent.experiences.find(e => e.id === id); if (exp) { exp.subImages = exp.subImages || []; exp.subImages.push(...urls); } }
+            else if (context.startsWith('gal-')) { const id = context.replace('gal-',''); const gal = cmsContent.gallery.find(g => g.id === id); if (gal) { gal.subImages = gal.subImages || []; gal.subImages.push(...urls); } }
+            else if (context.startsWith('meal-')) { const key = context.replace('meal-',''); if (gastronomyData.meals[key]) { gastronomyData.meals[key].subImages = gastronomyData.meals[key].subImages || []; gastronomyData.meals[key].subImages.push(...urls); } }
+            renderPublicExperiences(); renderPublicGallery(); await pushToCloud(); showToast('✅ Sub-imágenes agregadas');
+        } catch(e) { showToast('Error: ' + e.message, true); }
+    };
+    input.click();
+}
+function deleteExperienceInline(id) { if (!confirm('¿Eliminar esta experiencia?')) return; cmsContent.experiences = cmsContent.experiences.filter(e => e.id !== id); renderPublicExperiences(); pushToCloud(); showToast('Experiencia eliminada'); }
+function deleteGalleryInline(id) { if (!confirm('¿Eliminar esta postal de la galería?')) return; cmsContent.gallery = cmsContent.gallery.filter(g => g.id !== id); renderPublicGallery(); pushToCloud(); showToast('Postal eliminada'); }
+function deleteVideoInline(id) { if (!confirm('¿Eliminar este video?')) return; videosList = videosList.filter(v => v.id !== id); renderPublicVideos(); pushToCloud(); showToast('Video eliminado'); }
+
+async function handleImageFilePreview(input, previewId, hiddenId) {
+    if (!input.files || !input.files[0]) return;
+    try {
+        const url = await fileToImageURL(input.files[0]);
+        const h = document.getElementById(hiddenId); if (h) h.value = url;
+        if (previewId) { const p = document.getElementById(previewId); if (p) p.src = url; }
+        showToast('✅ Imagen subida');
+    } catch(e) { showToast('Error: ' + e.message, true); }
+}
+function copyAddress() { navigator.clipboard.writeText(cmsContent.address).then(() => showToast('Dirección copiada')); }
+async function handleVideoFileSelect(input) {
+    if (!input.files || !input.files[0]) return;
+    const status = document.getElementById('vid-upload-status'); if (status) status.textContent = 'Subiendo...';
+    try {
+        const url = await uploadToStorage(input.files[0], 'videos');
+        const s = document.getElementById('new-vid-src'); if (s) s.value = url;
+        const t = document.getElementById('new-vid-type'); if (t) t.value = 'url';
+        if (status) status.textContent = '✓ Listo';
+    } catch(e) { if (status) status.textContent = 'Error: ' + e.message; showToast('Error: ' + e.message, true); }
+}
+async function replaceMainSectionImage(key, input) {
+    if (!input.files || !input.files[0]) return;
+    try { const url = await fileToImageURL(input.files[0]); cmsContent[key] = url; renderCMSContent(); await pushToCloud(); showToast('✅ Imagen actualizada'); }
+    catch(e) { showToast('Error: ' + e.message, true); }
+}
+function replaceMainSectionImageUrl(key, url) { if (!url) return; cmsContent[key] = url; renderCMSContent(); pushToCloud(); showToast('Imagen actualizada'); }
+async function addSubImagesToEsencia(input) {
+    if (!input.files || !input.files.length) return;
+    try {
+        const urls = await Promise.all(Array.from(input.files).map(f => fileToImageURL(f)));
+        cmsContent.esenciaSubImages = cmsContent.esenciaSubImages || []; cmsContent.esenciaSubImages.push(...urls);
+        await pushToCloud(); showToast('✅ Sub-imágenes agregadas');
+    } catch(e) { showToast('Error: ' + e.message, true); }
+}
+function resetCmsDefaults() { if (!confirm('¿Restaurar textos originales?')) return; cmsContent.heroKicker = DEFAULT_CMS.heroKicker; cmsContent.heroTitle = DEFAULT_CMS.heroTitle; cmsContent.heroSubtitle = DEFAULT_CMS.heroSubtitle; cmsContent.esenciaTitle = DEFAULT_CMS.esenciaTitle; cmsContent.esenciaP1 = DEFAULT_CMS.esenciaP1; cmsContent.esenciaP2 = DEFAULT_CMS.esenciaP2; cmsContent.phone = DEFAULT_CMS.phone; cmsContent.address = DEFAULT_CMS.address; renderCMSContent(); renderAdminPanelAll(); pushToCloud(); showToast('Textos restaurados'); }
+function logoutStaffWorkspace() { activeStaffSessionId = null; const l = document.getElementById('staff-login-card'); if (l) l.classList.remove('hidden'); const w = document.getElementById('staff-workspace-card'); if (w) w.classList.add('hidden'); }
+function lockAdminPanel() { isAdminAuthenticated = false; const g = document.getElementById('admin-login-gate'); if (g) g.classList.remove('hidden'); const w = document.getElementById('admin-workspace'); if (w) w.classList.add('hidden'); const b = document.getElementById('admin-logout-btn'); if (b) b.classList.add('hidden'); const p = document.getElementById('admin-password-input'); if (p) p.value = ''; }
+
+function renderStaffFinanceHistory() {
+    const container = document.getElementById('staff-finance-history'); if (!container || !activeStaffSessionId) return;
+    const records = financeRecords.filter(r => r.staffId === activeStaffSessionId).slice().reverse();
+    if (records.length === 0) { container.innerHTML = '<p class="text-xs text-forest-600 italic">Aún no has registrado movimientos.</p>'; return; }
+    container.innerHTML = records.map(r => `<div class="p-2 rounded-xl bg-cream-50 border border-forest-900/10 text-xs"><div class="flex justify-between"><span class="font-semibold ${r.type==='income'?'text-emerald-700':'text-terracotta-600'}">${r.type==='income'?'Ingreso':'Gasto'} - ${r.category}</span><span class="font-bold">$${r.amount.toFixed(2)}</span></div><p class="text-forest-600 text-[11px]">${r.date} · ${r.desc}</p>${r.receiptImage ? `<img src="${r.receiptImage}" class="w-10 h-10 object-cover rounded mt-1 cursor-pointer" onclick="openReceiptModal('${r.receiptImage}')">` : ''}</div>`).join('');
+}
+function renderStaffTaskImages() {
+    const container = document.getElementById('staff-task-images-list'); const staff = staffMembers.find(s => s.id === activeStaffSessionId); if (!container || !staff) return;
+    const imgs = taskImages.filter(t => t.staffId === staff.id).slice().reverse();
+    if (imgs.length === 0) { container.innerHTML = '<p class="text-xs text-forest-600 italic">Aún no has subido imágenes.</p>'; return; }
+    container.innerHTML = imgs.map(t => `<div class="p-3 rounded-xl bg-cream-50 border border-forest-900/10"><p class="text-xs font-semibold text-forest-900">${t.desc}</p><p class="text-[10px] text-forest-600">${t.timestamp} ${t.adminRead ? '· Visto' : '· Pendiente'}</p><img src="${t.image}" class="staff-task-image w-full mt-1" alt="${t.desc}"></div>`).join('');
+}
+
+/* ================================================================
+   EVENT LISTENERS
+================================================================ */
+document.addEventListener('DOMContentLoaded', () => {
+    renderAllPublic(); renderAdminPanelAll(); setupInlineEditing(); lucide.createIcons();
+    const y = document.getElementById('current-year'); if (y) y.textContent = new Date().getFullYear();
+    window.addEventListener('scroll', () => { const nav = document.getElementById('navbar'); if (!nav) return; if (window.scrollY > 50) nav.classList.add('bg-forest-950/90','backdrop-blur-md','shadow-lg'); else nav.classList.remove('bg-forest-950/90','backdrop-blur-md','shadow-lg'); });
+    const mb = document.getElementById('mobile-menu-btn'); if (mb) mb.addEventListener('click', () => { const m = document.getElementById('mobile-menu'); if (m) m.classList.toggle('hidden'); });
+    document.querySelectorAll('.mobile-link').forEach(l => l.addEventListener('click', () => { const m = document.getElementById('mobile-menu'); if (m) m.classList.add('hidden'); }));
+
+    const rf = document.getElementById('reservation-form'); if (rf) rf.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const nombre = document.getElementById('nombre').value.trim(); const telefono = document.getElementById('telefono').value.trim();
+        const fecha = document.getElementById('fecha').value; const motivo = document.getElementById('motivo').value;
+        const adultos = parseInt(document.getElementById('res-adults').value) || 0; const ninos = parseInt(document.getElementById('res-children').value) || 0;
+        const mensaje = document.getElementById('mensaje').value.trim();
+        const entryAdult = appSettings.entryAdultPrice || 5; const entryChild = appSettings.entryChildPrice || 3;
+        const entryTotal = adultos * entryAdult + ninos * entryChild;
+        let dishesTotal = 0; const dishLines = [];
+        Object.values(selectedReservationDishes).forEach(item => { const sub = item.price * item.qty; dishesTotal += sub; dishLines.push(`- ${item.name} × ${item.qty} ($${sub.toFixed(2)})`); });
+        const grandTotal = entryTotal + dishesTotal;
+        reservationsList.push({ id: 'res-' + Date.now(), name: nombre, phone: telefono, date: fecha, motivo, adults: adultos, children: ninos, entryAdultPrice: entryAdult, entryChildPrice: entryChild, entryTotal, dishes: Object.entries(selectedReservationDishes).map(([id, item]) => ({ id, name: item.name, qty: item.qty, price: item.price })), dishesTotal, grandTotal, message: mensaje, createdAt: new Date().toISOString(), status: 'pendiente' });
+        await pushToCloud(true); renderReservationsAdmin();
+        let waText = `*RESERVA - HACIENDA RINCÓN GRANDE*%0A%0A*Nombre:* ${nombre}%0A*Teléfono:* ${telefono}%0A*Fecha:* ${fecha}%0A*Motivo:* ${motivo}%0A*Adultos:* ${adultos}%0A*Niños:* ${ninos}%0A*Entradas:* $${entryTotal.toFixed(2)}%0A*Platos:*%0A${dishLines.length > 0 ? dishLines.join('%0A') : 'Ninguno'}%0A*Total platos:* $${dishesTotal.toFixed(2)}%0A*TOTAL ESTIMADO:* $${grandTotal.toFixed(2)}%0A`;
+        if (mensaje) waText += `*Nota:* ${mensaje}%0A`;
+        window.open(`https://wa.me/${appSettings.adminWhatsApp || '584141234567'}?text=${waText}`, '_blank');
+        document.getElementById('form-confirmation').classList.remove('hidden');
+        document.getElementById('confirmation-summary').textContent = `Reserva para ${nombre} el ${fecha}. Total: $${grandTotal.toFixed(2)}.`;
+        showToast('Reserva registrada');
+    });
+
+    const slf = document.getElementById('staff-login-form'); if (slf) slf.addEventListener('submit', (e) => {
+        e.preventDefault();
+        const name = document.getElementById('login-staff-name').value.trim(); const pass = document.getElementById('login-staff-pass').value.trim();
+        const staff = staffMembers.find(s => s.name === name && s.password === pass && s.status === 'approved');
+        if (!staff) { showToast('Credenciales incorrectas', true); return; }
+        activeStaffSessionId = staff.id;
+        document.getElementById('staff-login-card').classList.add('hidden');
+        document.getElementById('staff-workspace-card').classList.remove('hidden');
+        document.getElementById('ws-staff-img').src = staff.photo || '';
+        document.getElementById('ws-staff-name').textContent = staff.name;
+        document.getElementById('ws-staff-role').textContent = staff.role;
+        document.getElementById('ws-staff-tasks').innerHTML = (staff.tasks||[]).map(t => `<div class="flex items-center gap-2 text-sm"><span class="w-2 h-2 rounded-full ${t.done?'bg-emerald-500':'bg-gold-400'}"></span>${t.text}</div>`).join('') || '<p class="text-xs text-forest-600 italic">Sin labores asignadas.</p>';
+        renderStaffTaskImages();
+        const finSection = document.getElementById('staff-finance-section');
+        const assigned = staff.assignedCategories || [];
+        if (assigned.length > 0) { finSection.classList.remove('hidden'); renderFinanceCategories(); renderStaffFinanceHistory(); }
+        else { finSection.classList.add('hidden'); }
+    });
+
+    const stif = document.getElementById('staff-task-image-form'); if (stif) stif.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const desc = document.getElementById('task-img-desc').value.trim(); const fileInput = document.getElementById('task-img-file');
+        if (!desc || !fileInput.files[0] || !activeStaffSessionId) return;
+        try {
+            const url = await fileToImageURL(fileInput.files[0]);
+            const now = new Date(); const timestamp = now.toLocaleString('es-VE', { dateStyle: 'short', timeStyle: 'short' });
+            taskImages.push({ id: 'task-' + Date.now(), staffId: activeStaffSessionId, desc, image: url, timestamp, adminRead: false });
+            const staff = staffMembers.find(s => s.id === activeStaffSessionId);
+            if (staff) { staff.completedTasks = staff.completedTasks || []; staff.completedTasks.push({ taskText: desc, timestamp }); }
+            renderStaffTaskImages(); renderAdminTaskRegistrations(); updateTaskNotifications();
+            document.getElementById('staff-task-image-form').reset(); await pushToCloud(true); showToast('✅ Registro enviado');
+        } catch(e) { showToast('Error: ' + e.message, true); }
+    });
+
+    const sff = document.getElementById('staff-finance-form'); if (sff) sff.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const staff = staffMembers.find(s => s.id === activeStaffSessionId); if (!staff) return;
+        const type = document.getElementById('sf-type').value;
+        const category = document.getElementById('sf-category').value;
+        const amount = parseFloat(document.getElementById('sf-amount').value);
+        const date = document.getElementById('sf-date').value;
+        const desc = document.getElementById('sf-desc').value.trim();
+        const fileInput = document.getElementById('sf-receipt');
+        if (!category || !amount || !date || !desc || !fileInput.files[0]) { showToast('Completa todos los campos incluyendo el comprobante', true); return; }
+        try {
+            const receiptUrl = await fileToImageURL(fileInput.files[0]);
+            const week = getISOWeek(date);
+            financeRecords.push({ id: 'fin-' + Date.now(), type, category, date, week, amount, desc, receiptImage: receiptUrl, staffName: staff.name, staffId: staff.id, createdAt: new Date().toISOString() });
+            document.getElementById('staff-finance-form').reset();
+            renderStaffFinanceHistory(); renderFinanceHistory(); renderCategorySummary(); calculateBreakEven();
+            await pushToCloud(); showToast('✅ Movimiento guardado');
+        } catch(e) { showToast('Error: ' + e.message, true); }
+    });
+
+    const aaf = document.getElementById('admin-auth-form'); if (aaf) aaf.addEventListener('submit', (e) => {
+        e.preventDefault();
+        const pass = document.getElementById('admin-password-input').value;
+        if (pass === 'admin123') { isAdminAuthenticated = true; document.getElementById('admin-login-gate').classList.add('hidden'); document.getElementById('admin-workspace').classList.remove('hidden'); document.getElementById('admin-logout-btn').classList.remove('hidden'); renderAdminPanelAll(); showToast('Bienvenido'); }
+        else { showToast('Contraseña incorrecta', true); }
+    });
+
+    const ef = document.getElementById('expense-form'); if (ef) ef.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const category = document.getElementById('exp-category').value;
+        const date = document.getElementById('exp-date').value;
+        const amount = parseFloat(document.getElementById('exp-amount').value);
+        const desc = document.getElementById('exp-desc').value.trim();
+        if (!category || !date || !amount || !desc) return;
+        try {
+            let receiptUrl = '';
+            const fileInput = document.getElementById('exp-receipt');
+            if (fileInput.files[0]) receiptUrl = await fileToImageURL(fileInput.files[0]);
+            const week = getISOWeek(date);
+            financeRecords.push({ id: 'fin-' + Date.now(), type: 'expense', category, date, week, amount, desc, receiptImage: receiptUrl, createdAt: new Date().toISOString() });
+            document.getElementById('expense-form').reset();
+            renderFinanceHistory(); renderCategorySummary(); calculateBreakEven();
+            await pushToCloud(); showToast('✅ Gasto registrado');
+        } catch(e) { showToast('Error: ' + e.message, true); }
+    });
+
+    const inf = document.getElementById('income-form'); if (inf) inf.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const category = document.getElementById('inc-category').value;
+        const date = document.getElementById('inc-date').value;
+        const amount = parseFloat(document.getElementById('inc-amount').value);
+        const desc = document.getElementById('inc-desc').value.trim();
+        if (!category || !date || !amount || !desc) return;
+        try {
+            let receiptUrl = '';
+            const fileInput = document.getElementById('inc-receipt');
+            if (fileInput.files[0]) receiptUrl = await fileToImageURL(fileInput.files[0]);
+            const week = getISOWeek(date);
+            financeRecords.push({ id: 'fin-' + Date.now(), type: 'income', category, date, week, amount, desc, receiptImage: receiptUrl, createdAt: new Date().toISOString() });
+            document.getElementById('income-form').reset();
+            renderFinanceHistory(); renderCategorySummary(); calculateBreakEven();
+            await pushToCloud(); showToast('✅ Ingreso registrado');
+        } catch(e) { showToast('Error: ' + e.message, true); }
+    });
+
+    const acf = document.getElementById('admin-add-category-form'); if (acf) acf.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const name = document.getElementById('new-category-name').value.trim();
+        if (!name) return;
+        if (financeCategories.includes(name)) { showToast('Esa categoría ya existe', true); return; }
+        financeCategories.push(name); document.getElementById('new-category-name').value = '';
+        renderFinanceCategories(); await pushToCloud(); showToast('Categoría agregada');
+    });
+
+    const adf = document.getElementById('admin-add-dish-form'); if (adf) adf.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const name = document.getElementById('new-dish-name').value.trim(); const cat = document.getElementById('new-dish-cat').value;
+        const price = parseFloat(document.getElementById('new-dish-price').value); const desc = document.getElementById('new-dish-desc').value.trim();
+        let image = document.getElementById('new-dish-photo').value || 'https://placehold.co/600x400/2A4E40/F9F6F0?text=' + encodeURIComponent(name);
+        if (!name || isNaN(price)) return;
+        gastronomyData.dishes.push({ id: 'dish-' + Date.now(), name, category: cat, price, available: true, image, desc });
+        renderAdminDishesList(); renderReservationDishCards(); filterCartaDishes('Todos');
+        document.getElementById('admin-add-dish-form').reset(); document.getElementById('new-dish-photo').value = '';
+        await pushToCloud(); showToast('Plato publicado');
+    });
+
+    const apf = document.getElementById('admin-add-promo-form'); if (apf) apf.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const desc = document.getElementById('promo-desc').value.trim(); const value = parseFloat(document.getElementById('promo-value').value) || 0; const days = document.getElementById('promo-days').value.trim();
+        if (!desc || !days) return;
+        appSettings.promos.push({ id: 'promo-' + Date.now(), desc, value, days });
+        renderAdminPromosList(); renderPromosBanner(); document.getElementById('admin-add-promo-form').reset(); await pushToCloud(); showToast('Promoción agregada');
+    });
+
+    const aepf = document.getElementById('admin-entry-prices-form'); if (aepf) aepf.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        appSettings.entryAdultPrice = parseFloat(document.getElementById('admin-entry-adult').value) || 5;
+        appSettings.entryChildPrice = parseFloat(document.getElementById('admin-entry-child').value) || 3;
+        updateReservationTotals(); await pushToCloud(); showToast('Precios actualizados');
+    });
+
+    const awf = document.getElementById('admin-whatsapp-form'); if (awf) awf.addEventListener('submit', async (e) => {
+        e.preventDefault(); appSettings.adminWhatsApp = document.getElementById('admin-whatsapp-input').value.trim(); await pushToCloud(); showToast('Número actualizado');
+    });
+
+    const aasf = document.getElementById('admin-add-staff-form'); if (aasf) aasf.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const name = document.getElementById('adm-staff-name').value.trim(); const role = document.getElementById('adm-staff-role').value.trim();
+        const pass = document.getElementById('adm-staff-pass').value.trim(); const photo = document.getElementById('adm-staff-photo-data').value || '';
+        if (!name || !role || !pass) return;
+        staffMembers.push({ id: 'staff-' + Date.now(), name, role, password: pass, photo, status: 'approved', tasks: [], completedTasks: [], assignedCategories: [] });
+        renderAdminActiveStaff(); renderStaffCardsPublic(); document.getElementById('admin-add-staff-form').reset(); document.getElementById('adm-staff-photo-data').value = '';
+        await pushToCloud(); showToast('Personal agregado');
+    });
+
+    const cgf = document.getElementById('cms-add-gallery-form'); if (cgf) cgf.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const title = document.getElementById('new-gal-title').value.trim(); const category = document.getElementById('new-gal-cat').value.trim(); const src = document.getElementById('new-gal-src').value;
+        if (!title || !category || !src) return;
+        cmsContent.gallery.push({ id: 'gal-' + Date.now(), src, category, title, desc: 'Nueva postal', subImages: [] });
+        renderPublicGallery(); document.getElementById('cms-add-gallery-form').reset(); document.getElementById('new-gal-src').value = '';
+        await pushToCloud(); showToast('Postal publicada');
+    });
+
+    const cvf = document.getElementById('cms-add-video-form'); if (cvf) cvf.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const title = document.getElementById('new-vid-title').value.trim(); const desc = document.getElementById('new-vid-desc').value.trim(); const src = document.getElementById('new-vid-src').value; const type = document.getElementById('new-vid-type').value;
+        if (!title || !src) return;
+        videosList.push({ id: 'vid-' + Date.now(), title, desc, src, type });
+        renderPublicVideos(); document.getElementById('cms-add-video-form').reset(); document.getElementById('new-vid-src').value = ''; document.getElementById('vid-upload-status').textContent = '';
+        await pushToCloud(); showToast('Video publicado');
+    });
+
+    const ctf = document.getElementById('cms-texts-form'); if (ctf) ctf.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        cmsContent.heroKicker = document.getElementById('edit-hero-kicker').value; cmsContent.heroTitle = document.getElementById('edit-hero-title').value;
+        cmsContent.heroSubtitle = document.getElementById('edit-hero-subtitle').value; cmsContent.esenciaTitle = document.getElementById('edit-esencia-title').value;
+        cmsContent.esenciaP1 = document.getElementById('edit-esencia-p1').value; cmsContent.esenciaP2 = document.getElementById('edit-esencia-p2').value;
+        cmsContent.phone = document.getElementById('edit-phone').value; cmsContent.address = document.getElementById('edit-address').value;
+        renderCMSContent(); await pushToCloud(); showToast('Textos guardados');
+    });
+
+    initFirebase();
+});
+
+/* ================================================================
+   EXPONER FUNCIONES GLOBALES
+================================================================ */
+window.showToast = showToast;
+window.renderAllPublic = renderAllPublic; window.renderCMSContent = renderCMSContent;
+window.renderPublicExperiences = renderPublicExperiences; window.renderPublicGallery = renderPublicGallery;
+window.renderPublicVideos = renderPublicVideos; window.renderStaffCardsPublic = renderStaffCardsPublic;
+window.renderCartaPreview = renderCartaPreview; window.renderMealTabs = renderMealTabs;
+window.selectMealTab = selectMealTab; window.renderFeaturedMeal = renderFeaturedMeal;
+window.renderPromosBanner = renderPromosBanner; window.updateReservationTotals = updateReservationTotals;
+window.renderReservationDishTabs = renderReservationDishTabs; window.setReservationCategory = setReservationCategory;
+window.renderReservationDishCards = renderReservationDishCards; window.adjustReservationDish = adjustReservationDish;
+window.renderSelectedDishesSummary = renderSelectedDishesSummary; window.openAdminModal = openAdminModal;
+window.closeAdminModal = closeAdminModal; window.openStaffModal = openStaffModal; window.closeStaffModal = closeStaffModal;
+window.closeMobileMenu = closeMobileMenu; window.openCartaModal = openCartaModal; window.closeCartaModal = closeCartaModal;
+window.switchAdminTab = switchAdminTab; window.filterCartaDishes = filterCartaDishes;
+window.openAlbumModal = openAlbumModal; window.closeAlbumModal = closeAlbumModal; window.changeAlbumSlide = changeAlbumSlide;
+window.updateAlbumLightbox = updateAlbumLightbox; window.openReceiptModal = openReceiptModal;
+window.renderAdminPanelAll = renderAdminPanelAll; window.updatePendingBadges = updatePendingBadges;
+window.updateTaskNotifications = updateTaskNotifications; window.renderAdminMealsEditor = renderAdminMealsEditor;
+window.renderAdminDishesList = renderAdminDishesList; window.renderAdminPendingStaff = renderAdminPendingStaff;
+window.renderAdminActiveStaff = renderAdminActiveStaff; window.renderAdminPromosList = renderAdminPromosList;
+window.renderAdminEntryPrices = renderAdminEntryPrices; window.renderReservationsAdmin = renderReservationsAdmin;
+window.renderFinanceHistory = renderFinanceHistory; window.renderAdminTaskRegistrations = renderAdminTaskRegistrations;
+window.renderFinanceCategories = renderFinanceCategories; window.renderCategorySummary = renderCategorySummary;
+window.updateMealImage = updateMealImage; window.updateMealReview = updateMealReview;
+window.toggleMealAvailability = toggleMealAvailability; window.toggleDishAvailability = toggleDishAvailability;
+window.deleteDish = deleteDish; window.approveStaff = approveStaff; window.rejectStaff = rejectStaff;
+window.updateStaffTasks = updateStaffTasks; window.deleteStaff = deleteStaff; window.deletePromo = deletePromo;
+window.deleteReservation = deleteReservation; window.deleteFinanceRecord = deleteFinanceRecord;
+window.markTaskRead = markTaskRead; window.deleteTaskRegistration = deleteTaskRegistration;
+window.deleteCategory = deleteCategory; window.showStaffCompletedTasks = showStaffCompletedTasks;
+window.updateFinanceFilterInput = updateFinanceFilterInput; window.toggleIncomePeriodInput = toggleIncomePeriodInput;
+window.handleExpenseCategoryChange = handleExpenseCategoryChange; window.addInsumoRow = addInsumoRow;
+window.toggleBreakEvenPanel = toggleBreakEvenPanel; window.calculateBreakEven = calculateBreakEven;
+window.enterInlineEditMode = enterInlineEditMode; window.exitInlineEditMode = exitInlineEditMode;
+window.saveAllInlineEdits = saveAllInlineEdits; window.changeInlineImage = changeInlineImage;
+window.changeExperienceImage = changeExperienceImage; window.changeGalleryImage = changeGalleryImage;
+window.changeMealImage = changeMealImage; window.changeCartaImage = changeCartaImage;
+window.addSubImageInline = addSubImageInline; window.deleteExperienceInline = deleteExperienceInline;
+window.deleteGalleryInline = deleteGalleryInline; window.deleteVideoInline = deleteVideoInline;
+window.handleImageFilePreview = handleImageFilePreview; window.copyAddress = copyAddress;
+window.handleVideoFileSelect = handleVideoFileSelect; window.replaceMainSectionImage = replaceMainSectionImage;
+window.replaceMainSectionImageUrl = replaceMainSectionImageUrl; window.addSubImagesToEsencia = addSubImagesToEsencia;
+window.resetCmsDefaults = resetCmsDefaults; window.logoutStaffWorkspace = logoutStaffWorkspace;
+window.lockAdminPanel = lockAdminPanel; window.pushToCloud = pushToCloud;
+window.renderStaffFinanceHistory = renderStaffFinanceHistory;
+window.renderStaffTaskImages = renderStaffTaskImages; window.toggleStaffCategory = toggleStaffCategory;
+window.forceCloudSync = forceCloudSync; window.uploadToStorage = uploadToStorage; window.fileToImageURL = fileToImageURL;
+
+setTimeout(() => lucide.createIcons(), 200);
+</script>
+</body>
+</html>
